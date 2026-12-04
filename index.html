@@ -250,7 +250,7 @@ function renderBoard(){
  let r=0,prev=null;
  $("lb").innerHTML=rows.map((o,k)=>{
   if(o.avg!=null&&o.avg!==prev){r=k+1;prev=o.avg}
-  const pa=P?.[o.id]?.avg;let dl=o.avg!=null?"<small>IPO WEEK</small>":ipoOf(F,cur)?"<small>PRE-IPO</small>":"<small>&nbsp;</small>";
+  const pa=P?.[o.id]?.avg;let dl=o.avg!=null?rating(o.avg):ipoOf(F,cur)?"<small>PRE-IPO</small>":"<small>&nbsp;</small>";
   if(o.avg!=null&&pa!=null){const d=o.avg-pa;dl=Math.abs(d)<0.05?"<small>FLAT</small>":`<small class="${d>0?"u":"d"}">${d>0?"▲ RISING":"▼ FALLING"}<br>${Math.abs(d).toFixed(1)}</small>`}
   const bar=o.avg!=null?`<i class="${o.avg<0?"neg":""}" style="left:${o.avg<0?50+o.avg*10:50}%;width:${Math.abs(o.avg)*10}%"></i>`:"";
   return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span><div class="bar">${bar}</div><div class="meta">${o.n?o.n+" rating"+(o.n>1?"s":""):ipoOf(F,cur)?"Lists on IPO day":"No ratings yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
@@ -318,6 +318,10 @@ function renderDock(){
  const show=!!F&&isOpen()&&!submitted&&!tradeVisible;
  $("dock").hidden=!show;document.body.classList.toggle("docked",show);
  if(show)$("docktext").textContent=`${F.short} Episode ${cur} is trading`;
+}
+function rating(a){
+ const [t,c]=a>=2.5?["STRONG<br>BUY","u"]:a>=0.5?["BUY","u"]:a>-0.5?["HOLD",""]:a>-2.5?["SELL","d"]:["STRONG<br>SELL","d"];
+ return `<small class="${c}">${t}</small>`;
 }
 function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
 
