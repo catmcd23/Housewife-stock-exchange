@@ -227,7 +227,7 @@ function renderBoard(){
   const pa=P?.[o.id]?.avg;let dl=o.avg!=null?"<small>IPO WEEK</small>":"<small>&nbsp;</small>";
   if(o.avg!=null&&pa!=null){const d=o.avg-pa;dl=Math.abs(d)<0.05?"<small>FLAT</small>":`<small class="${d>0?"u":"d"}">${d>0?"▲ RISING":"▼ FALLING"}<br>${Math.abs(d).toFixed(1)}</small>`}
   const bar=o.avg!=null?`<i class="${o.avg<0?"neg":""}" style="left:${o.avg<0?50+o.avg*10:50}%;width:${Math.abs(o.avg)*10}%"></i>`:"";
-  return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span>${o.fr?'<span class="tag">Friend</span>':""}<div class="bar">${bar}</div><div class="meta">${o.n?o.n+" rating"+(o.n>1?"s":""):"No ratings yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
+  return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span><div class="bar">${bar}</div><div class="meta">${o.n?o.n+" rating"+(o.n>1?"s":""):"No ratings yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
  }).join("");
  const top=rows.find(o=>o.avg!=null);
  if(!cfgLoaded)setTape(["<em>Opening the market…</em>"]);
@@ -243,7 +243,7 @@ function renderBallot(){
  $("bnote").hidden=!open;$("ballot").hidden=!open;$("sub").hidden=!open;
  const cl=$("closed");cl.hidden=open;
  if(!open){cl.innerHTML=cfgLoaded?`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`:"<b>Loading…</b>";$("ballot").innerHTML="";return}
- $("ballot").innerHTML=F.cast.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${esc(id)}" class="nm">${esc(name)}${fr?'<span class="tag">Friend</span>':""}</label><output id="o-${esc(id)}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${esc(id)}" data-id="${esc(id)}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${esc(id)}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5 sell</span><span>0 hold</span><span>+5 buy</span></div></div>`}).join("");
+ $("ballot").innerHTML=F.cast.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${esc(id)}" class="nm">${esc(name)}</label><output id="o-${esc(id)}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${esc(id)}" data-id="${esc(id)}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${esc(id)}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5 sell</span><span>0 hold</span><span>+5 buy</span></div></div>`}).join("");
  renderSub();
 }
 function renderSub(){
