@@ -31,7 +31,7 @@ window.SS_FRANCHISES = [
     cast: [
       ["lisa", "Lisa Barlow"], ["mary", "Mary Cosby"], ["heather", "Heather Gay"],
       ["angie", "Angie Katsanevas"], ["meredith", "Meredith Marks"], ["bronwyn", "Bronwyn Newport"],
-      ["whitney", "Whitney Rose"], ["britani", "Britani Bateman", 1], ["ashley", "Ashley Quai", 1]
+      ["whitney", "Whitney Rose"], ["ashley", "Ashley Quai", 1]
     ]
   },
   {
