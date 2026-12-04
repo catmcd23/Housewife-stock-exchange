@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowflake Standings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tabloid gossip, loud headline, calm body
+IDEA: the cover of a celebrity weekly, with one ranking story inside
+PICTURE: the live "who's up, who's down" ranking right under the cover
+COLOUR/TYPE: hot pink, yellow, black on white; Anton headlines + Archivo
+LAYOUT: pink cover band, ranking, black "spill your scores" band, yellow footer */
+:root{color-scheme:light;--pink:#ff2e88;--yel:#ffe500;--ink:#111;--mut:#555;--line:#111;--soft:#f1f1f1;--up:#0b7a3e;--dn:#c4123a}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:.95;margin:0;text-transform:uppercase;text-wrap:balance}
+.wrap{max-width:1000px;margin:0 auto}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.small{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--pink);border-bottom:3px solid var(--ink)}
+header .top{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end;justify-content:space-between}
+.kicker{font-weight:800;font-size:14px}
+header h1{font-size:clamp(56px,10vw,116px);line-height:.92;color:#fff;text-shadow:5px 5px 0 var(--ink);margin-top:6px}
+header p{margin:14px 0 0;max-width:30em;font-weight:600}
+.ticker{background:var(--yel);border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);font-weight:800;white-space:nowrap;overflow:hidden}
+.ticker b{background:var(--ink);color:var(--yel);padding:2px 10px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:18px;flex:none}
+.ticker span{overflow:hidden;text-overflow:ellipsis}
+</style>
+<div class="ticker" aria-live="polite"><b>BREAKING</b><span id="fans">Connecting…</span></div>
+<header class="band"><div class="wrap">
+ <div class="kicker">RHOSLC · SEASON 7 · <span id="epl">EPISODE</span> · LIVE FAN POLL</div>
+ <h1>Snowflake Standings</h1>
+ <p>Who owned the episode and who should be hiding? Score every wife and the board updates the second you vote.</p>
+</div></header>
+
+<style>
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px}
+.bhead h2{font-size:clamp(36px,5.4vw,50px)}
+ol.lb{list-style:none;margin:0;padding:0}
+.lb li{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 104px;gap:20px;align-items:center;padding:14px 0;border-top:3px solid var(--line)}
+.lb li:last-child{border-bottom:3px solid var(--line)}
+.rk{font-family:Anton,Impact,sans-serif;font-size:56px;line-height:.9;text-align:right;color:var(--pink);-webkit-text-stroke:2px var(--ink)}
+.mono{width:46px;height:46px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;border:3px solid var(--ink)}
+.nm{font-weight:800;font-size:18px;text-transform:uppercase}
+.tag{font-size:12px;font-weight:800;background:var(--yel);border:2px solid var(--ink);padding:0 6px;margin-left:8px;white-space:nowrap;vertical-align:2px}
+.bar{position:relative;height:12px;background:var(--soft);border:2px solid var(--ink);margin-top:8px;max-width:520px}
+.bar::after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink)}
+.bar i{position:absolute;top:0;bottom:0;background:var(--pink);transition:left .5s,width .5s}
+.bar i.neg{background:var(--ink)}
+.meta{font-size:14px;color:var(--mut)}
+.sc{justify-self:end;width:100px;height:100px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-content:center;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1;white-space:nowrap;transform:rotate(-5deg)}
+.sc.hot{background:var(--yel)}
+.lb li:nth-child(even) .sc{transform:rotate(4deg)}
+.lb li:nth-child(3n) .sc{transform:rotate(-2deg)}
+.sc small{display:block;font-family:Archivo,sans-serif;font-size:13px;font-weight:800;margin-top:4px}
+.sc .up,.sc .dn{color:var(--ink)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:600px){.lb li{grid-template-columns:2.8rem minmax(0,1fr) 76px;gap:14px}.rk{font-size:40px}.mono{width:40px;height:40px;font-size:13px}.nm{font-size:16px}.sc{width:76px;height:76px;font-size:22px}.sc small{font-size:12px}}
+</style>
+<section class="band"><div class="wrap">
+ <div class="bhead"><h2 id="bt">Who's up, who's down</h2><span class="small" id="upd"></span></div>
+ <ol class="lb" id="lb"></ol>
+ <p class="small" id="lbnote"></p>
+</div></section>
+
+<style>
+.ballot{background:var(--ink);color:#fff}
+.ballot .bhead h2{color:var(--yel)}
+.ballot .small{color:#cfcfcf}
+.status{font-weight:800;color:var(--yel)!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:20px}
+.grid[hidden]{display:none}
+.card{background:#fff;color:var(--ink);border:3px solid var(--pink);box-shadow:6px 6px 0 var(--pink);padding:14px 16px 10px}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .nm{font-size:16px}
+.card output{font-family:Anton,Impact,sans-serif;font-size:32px;line-height:1;color:var(--pink);min-width:2ch;text-align:right}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--pink)}
+input[type=range].un{opacity:.4}
+input[type=range]:disabled{opacity:.3}
+.scale{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mut);margin-top:-4px}
+.clr{border:0;background:none;color:var(--mut);text-decoration:underline;font-size:13px;padding:2px 0;min-height:32px}
+.msg{background:#fff;color:var(--ink);border:3px solid var(--yel);padding:12px 14px;margin-top:14px}
+.closed{background:#fff;color:var(--ink);border:3px solid var(--yel);padding:18px;margin-top:20px;display:grid;gap:6px}
+.closed[hidden],.own[hidden],.sub[hidden]{display:none}
+.sub{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.sub button{background:var(--yel);color:var(--ink);border:3px solid #fff;box-shadow:6px 6px 0 var(--pink);padding:14px 26px;min-height:56px;font-family:Anton,Impact,sans-serif;font-size:24px;text-transform:uppercase}
+.sub button.arm{background:var(--pink);color:#fff;box-shadow:6px 6px 0 var(--yel)}
+.sub button:disabled{opacity:.45;cursor:default}
+.sub button:active:not(:disabled){transform:translate(3px,3px);box-shadow:3px 3px 0 var(--pink)}
+.sub .done{background:#fff;color:var(--ink);border:3px solid var(--yel);box-shadow:6px 6px 0 var(--pink);padding:14px 18px}
+.sub .done b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;text-transform:uppercase;display:block}
+.closed b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26px;text-transform:uppercase}
+.closed .small{color:var(--mut)}
+.own{margin-top:26px;padding-top:18px;border-top:2px dashed #444;display:grid;gap:8px}
+.orow{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.own label{font-weight:800}
+.own button{background:var(--yel);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--pink);padding:10px 16px;min-height:44px;font-weight:800}
+.own button.arm{background:var(--pink);color:#fff;box-shadow:4px 4px 0 var(--yel)}
+.own button:disabled{opacity:.6}
+.own input{font:inherit;font-size:18px;width:5em;min-height:44px;padding:6px 10px;border:3px solid var(--yel);background:#fff;color:var(--ink)}
+#acct button{background:none;border:0;padding:4px;font-weight:800;text-decoration:underline;color:var(--ink);min-height:32px}
+#acct code{font-size:13px;word-break:break-all;background:#fff;padding:2px 6px}
+.sub button#signin{background:#fff}
+footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;font-size:14px;font-weight:600}
+</style>
+<section class="band ballot"><div class="wrap">
+ <div class="bhead"><h2 id="blt">Spill your scores</h2><span class="small status" id="st" aria-live="polite"></span></div>
+ <p class="small" style="margin:0" id="bnote">Slide from −5 (worst week) to +5 (owned the episode). 0 is a so-so week; a dash means not scored. Nothing counts until you hit Submit, and once you submit, your scores for this episode are locked.</p>
+ <div class="msg" id="msg" hidden></div>
+ <div class="closed" id="closed" hidden></div>
+ <div class="grid" id="ballot"></div>
+ <div class="sub" id="sub" hidden></div>
+ <div class="own" id="own" hidden></div>
+</div></section>
+
+<footer class="band" style="padding-block:18px">Fan-made and unofficial · not affiliated with Bravo · one ballot per fan, this week's episode only<br><span id="acct"></span></footer>
+
+<script src="config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+
+{
+const CAST=[["lisa","Lisa Barlow"],["mary","Mary Cosby"],["heather","Heather Gay"],["angie","Angie Katsanevas"],["meredith","Meredith Marks"],["bronwyn","Bronwyn Newport"],["whitney","Whitney Rose"],["britani","Britani Bateman",1],["ashley","Ashley Quai",1]];
+const COL=["#e8336d","#0b4f5c","#7a3fa0","#c46a17","#2a6fdb","#b8325a","#1f7f68","#5f6f84","#9a5428"];
+const MAXEP=40;
+let ep=null,cur=null,cfgLoaded=false,ballots=[],results={},myId=null,myScores={},db=null,user=null,canWrite=false,isOwner=false,touched=false,arm=false,busy=false,submitted=false,subArm=false,sending=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>(typeof v==="number"&&Number.isInteger(v)&&v>=-5&&v<=5)?v:null;
+const fmt=(v,d)=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d);
+const ord=n=>n+(n%100>10&&n%100<14?"TH":["TH","ST","ND","RD"][n%10]||"TH");
+const ini=n=>n.split(" ").map(w=>w[0]).join("");
+const clean=s=>{const r={};if(s&&typeof s==="object")for(const [id] of CAST){const v=num(s[id]);if(v!=null)r[id]=v}return r};
+const dataOf=d=>{const raw=typeof d?.data==="function"?d.data():d?.data;return raw&&typeof raw==="object"?raw:null};
+const docsOf=s=>Array.isArray(s?.docs)?s.docs:(Array.isArray(s)?s:[]);
+
+function live(){
+ const act=ballots.filter(b=>b.ep===cur&&b.sub),st={};
+ for(const [id] of CAST){const s=act.map(b=>b.s[id]).filter(v=>v!=null);st[id]={n:s.length,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null}}
+ return {st,fans:act.filter(b=>Object.keys(b.s).length).length};
+}
+function stats(e){
+ if(e===cur)return live();
+ const r=results[e],st={};
+ for(const [id] of CAST){const a=r?.avg?.[id],n=r?.n?.[id];const ok=typeof a==="number"&&a>=-5&&a<=5;st[id]={avg:ok?a:null,n:ok&&Number.isInteger(n)&&n>0?n:0}}
+ return {st,fans:Number.isInteger(r?.fans)?r.fans:0};
+}
+function renderBoard(){
+ const {st:S,fans:f}=stats(ep),P=ep>1?stats(ep-1).st:null,isLive=ep===cur;
+ const rows=CAST.map(([id,name,fr],i)=>({id,name,fr,i,...S[id]})).sort((a,b)=>(b.avg??-99)-(a.avg??-99)||a.i-b.i);
+ let r=0,prev=null;
+ $("lb").innerHTML=rows.map((o,k)=>{
+  if(o.avg!=null&&o.avg!==prev){r=k+1;prev=o.avg}
+  const pa=P?.[o.id]?.avg;let dl=o.avg!=null?'<small>FIRST WEEK</small>':'<small>&nbsp;</small>';
+  if(o.avg!=null&&pa!=null){const d=o.avg-pa;dl=Math.abs(d)<0.05?'<small>NO CHANGE</small>':`<small class="${d>0?"up":"dn"}">${d>0?"UP":"DOWN"} ${Math.abs(d).toFixed(1)}</small>`}
+  return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span>${o.fr?'<span class="tag">Friend</span>':""}<div class="bar">${o.avg!=null?`<i class="${o.avg<0?"neg":""}" style="left:${o.avg<0?50+o.avg*10:50}%;width:${Math.abs(o.avg)*10}%"></i>`:""}</div><div class="meta">${o.n?o.n+" score"+(o.n>1?"s":""):"No scores"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
+ }).join("");
+ $("bt").textContent="Who's up, who's down";
+ if(db&&cfgLoaded){const top=rows.find(o=>o.avg!=null);$("fans").textContent=cur==null?"Voting opens soon · check back after the next episode":f?`${f} ${f===1?"fan has":"fans have"} scored Episode ${ep}${top?` · ${top.name} leads the board`:""}`:`Episode ${ep} voting is open · be the first to score`}
+ $("lbnote").textContent=f?(isLive?"Average of every fan's −5 to +5 score, updating live. ":"Locked final scores. ")+"Up and down compare with last week's final scores.":isLive?"No scores yet this week. Be the first below.":"No scores were recorded for this episode.";
+}
+function renderBallot(){
+ const open=cur!=null&&ep===cur,on=open&&!submitted;
+ $("blt").textContent=open?`Spill your scores · Episode ${ep}`:"Spill your scores";
+ $("bnote").hidden=!open;$("ballot").hidden=!open;
+ const cl=$("closed");
+ cl.hidden=open;
+ if(!open)cl.innerHTML=cfgLoaded?"<b>Voting opens soon.</b><span class=\"small\">Check back after the next episode airs.</span>":"<b>Loading…</b>";
+ $("sub").hidden=!open;
+ if(!open){$("ballot").innerHTML="";return}
+ $("ballot").innerHTML=CAST.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${id}" class="nm">${esc(name)}${fr?'<span class="tag">Friend</span>':""}</label><output id="o-${id}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${id}" data-id="${id}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${id}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5</span><span>0</span><span>+5 best</span></div></div>`}).join("");
+ renderSub();
+}
+function renderSub(){
+ const el=$("sub");if(el.hidden)return;
+ const k=Object.keys(myScores).length,can=!!myId;
+ if(!myId&&!submitted){el.innerHTML=`<button id="signin"${k?"":" disabled"}>Sign in to submit</button><span class="small">${k} of ${CAST.length} scored · sign in with Google so every fan gets one ballot</span>`;return}
+ if(submitted){el.innerHTML=`<div class="done"><b>Your Episode ${cur} scores are in</b>Thanks! They're locked until next week's episode.</div>`;return}
+ el.innerHTML=`<button id="send"${subArm?' class="arm"':""}${!can||!k||sending?" disabled":""}>${sending?"Submitting…":subArm?`Tap again to lock in ${k} score${k===1?"":"s"}`:"Submit my scores"}</button><span class="small">${k} of ${CAST.length} scored${subArm?" · you can't change them after this":""}</span>`;
+}
+const dkey=()=>"ss-draft-"+cur;
+function loadDraft(){try{return clean(JSON.parse(localStorage.getItem(dkey())||"{}"))}catch(e){return {}}}
+function saveDraft(){try{localStorage.setItem(dkey(),JSON.stringify(myScores))}catch(e){}}
+function mineSubmitted(){const m=ballots.find(b=>b.id===myId);return !!(m&&m.ep===cur&&m.sub)}
+function syncMine(){const m=ballots.find(b=>b.id===myId);if(m&&m.ep===cur&&m.sub){submitted=true;myScores={...m.s}}else{submitted=false;myScores=cur!=null?loadDraft():{}}subArm=false}
+function renderOwn(){
+ const o=$("own");if(!isOwner||!cfgLoaded){o.hidden=true;return}
+ o.hidden=false;
+ o.innerHTML=cur==null
+  ?`<label for="curin" class="nm">Which episode aired most recently?</label><div class="orow"><input id="curin" type="number" min="1" max="${MAXEP}" inputmode="numeric" value="1"><button id="open1">Open voting</button></div><span class="small">Only you see this. You set it once; after that you just advance each week.</span>`
+  :cur>=MAXEP?`<span class="small">Episode ${cur} is the last one this board can hold.</span>`
+  :`<div class="orow"><button id="adv"${arm?' class="arm"':""}${busy?" disabled":""}>${busy?"Locking…":arm?`Tap again to lock Episode ${cur}`:`New episode aired: lock Episode ${cur}, open Episode ${cur+1}`}</button></div><span class="small">Only you see this. Locking freezes Episode ${cur}'s final scores so nobody can change them.</span>`;
+}
+function setEp(){
+ ep=cur;
+ $("epl").textContent=cur?"EPISODE "+cur:"COMING SOON";
+ renderBoard();renderBallot();renderOwn();
+}
+function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
+
+function setScore(id,v){
+ if(ep!==cur||submitted)return;
+ if(v!=null)myScores[id]=v;else delete myScores[id];
+ subArm=false;saveDraft();renderSub();
+}
+async function submit(){
+ if(submitted||sending||!Object.keys(myScores).length)return;
+ sending=true;renderSub();
+ try{
+  await db.doc("ballots/"+myId).set({ep:cur,s:myScores,submitted:true});
+  submitted=true;try{localStorage.removeItem(dkey())}catch(e){}
+  const m=ballots.find(b=>b.id===myId);if(m){m.ep=cur;m.s={...myScores};m.sub=true}else ballots.push({id:myId,ep:cur,s:{...myScores},sub:true});
+  sending=false;subArm=false;renderBallot();renderBoard();
+ }catch(err){sending=false;subArm=false;renderSub();showMsg("Your scores couldn't be submitted. Voting may have just moved to a new episode, or you already submitted. Reload and try again.")}
+}
+$("sub").addEventListener("click",e=>{if(e.target.id!=="send")return;if(!subArm){subArm=true;renderSub();setTimeout(()=>{if(subArm&&!sending){subArm=false;renderSub()}},6000)}else submit()});
+async function advance(){
+ const {st,fans}=live(),avg={},n={};
+ for(const [id] of CAST)if(st[id].avg!=null){avg[id]=Math.round(st[id].avg*100)/100;n[id]=st[id].n}
+ busy=true;renderOwn();
+ try{await db.doc("results/"+cur).set({avg,n,fans});await db.doc("config/show").set({ep:cur+1});}
+ catch(e){showMsg("Couldn't lock the episode. Try again.")}
+ busy=false;arm=false;renderOwn();
+}
+$("ballot").addEventListener("input",e=>{const t=e.target;if(!t.dataset.id)return;const v=+t.value;t.classList.remove("un");$("o-"+t.dataset.id).textContent=fmt(v,0);setScore(t.dataset.id,v)});
+$("ballot").addEventListener("pointerup",e=>{const t=e.target;if(!t.dataset?.id||!t.classList.contains("un")||t.disabled)return;const v=+t.value;t.classList.remove("un");$("o-"+t.dataset.id).textContent=fmt(v,0);setScore(t.dataset.id,v)});
+$("ballot").addEventListener("click",e=>{const id=e.target.dataset&&e.target.dataset.c;if(!id)return;const r=$("r-"+id);r.value=0;r.classList.add("un");$("o-"+id).textContent="—";setScore(id,null)});
+$("own").addEventListener("click",async e=>{
+ if(e.target.id==="open1"){const n=+$("curin").value;if(!Number.isInteger(n)||n<1||n>MAXEP){showMsg("Enter an episode number from 1 to "+MAXEP+".");return}
+  e.target.disabled=true;try{await db.doc("config/show").set({ep:n})}catch(err){e.target.disabled=false;showMsg("Couldn't open voting. Try again.")}}
+ if(e.target.id==="adv"&&!busy){if(!arm){arm=true;renderOwn();setTimeout(()=>{if(arm&&!busy){arm=false;renderOwn()}},5000)}else advance()}
+});
+
+setEp();
+const app=initializeApp(window.SS_CONFIG.firebase);
+const fs=getFirestore(app),auth=getAuth(app);
+const ADMINS=(window.SS_CONFIG.adminUids||[]).filter(Boolean);
+db={
+ collection:p=>({onSnapshot:(cb,er)=>onSnapshot(collection(fs,p),cb,er)}),
+ doc:p=>({set:d=>setDoc(doc(fs,...p.split("/")),d),onSnapshot:(cb,er)=>onSnapshot(doc(fs,...p.split("/")),cb,er)})
+};
+async function signIn(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e?.code!=="auth/popup-closed-by-user")showMsg("Sign-in didn't work. Allow pop-ups for this site and try again.")}}
+$("sub").addEventListener("click",e=>{if(e.target.id==="signin")signIn()});
+$("acct").addEventListener("click",e=>{if(e.target.id==="signout")signOut(auth);if(e.target.id==="signin2")signIn()});
+onAuthStateChanged(auth,u=>{
+ myId=u?u.uid:null;canWrite=!!myId;isOwner=!!(myId&&ADMINS.includes(myId));
+ $("acct").innerHTML=myId?`Signed in · <button id="signout">Sign out</button>${ADMINS.length?"":`<br>Your user ID for admin setup: <code>${esc(myId)}</code>`}`:`<button id="signin2">Sign in</button>`;
+ syncMine();renderBallot();renderOwn();
+});
+const to=setTimeout(()=>{if(!cfgLoaded)$("fans").textContent="Couldn't connect to live votes"},10000);
+db.collection("ballots").onSnapshot(s=>{
+ ballots=docsOf(s).map(d=>{const v=dataOf(d)||{};return {id:String(d.id),ep:Number.isInteger(v.ep)?v.ep:null,s:clean(v.s),sub:v.submitted===true}});
+ if(!submitted&&mineSubmitted()){syncMine();renderBallot()}
+ renderBoard();
+ $("upd").textContent="Live · updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+},()=>{$("upd").textContent="Live updates paused. Reload to reconnect."});
+db.collection("results").onSnapshot(s=>{
+ const r={};for(const d of docsOf(s)){const n=+d.id,v=dataOf(d);if(Number.isInteger(n)&&v)r[n]=v}results=r;renderBoard();
+},()=>{});
+db.doc("config/show").onSnapshot(s=>{
+ clearTimeout(to);
+ const v=dataOf(s),n=+v?.ep;cfgLoaded=true;
+ const nc=Number.isInteger(n)&&n>=1&&n<=MAXEP?n:null,changed=nc!==cur;cur=nc;
+ if(changed)syncMine();
+ setEp();
+},()=>{cfgLoaded=true;setEp()});
+}
+</script>
+</body></html>
