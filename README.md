@@ -1,6 +1,6 @@
 # HWSE · Housewife Stock Exchange
 
-Every wife is a stock. Fans rate each wife from −5 (sell) to +5 (buy) after every episode, hit Submit, and the board shows live whose stock is rising or falling. Each city is its own exchange: New York (RHONY), Salt Lake City (RHOSLC) and Potomac (RHOP).
+Every Housewife is a stock. Fans rate each Housewife from −5 (sell) to +5 (buy) after every episode, hit Submit, and the board shows live whose stock is rising or falling. Each city is its own exchange: New York (RHONY), Salt Lake City (RHOSLC) and Potomac (RHOP).
 
 - Home page: https://catmcd23.github.io/snowflake-standings/
 - Direct links: add `#rhony`, `#rhoslc` or `#rhop` to the end of the address.

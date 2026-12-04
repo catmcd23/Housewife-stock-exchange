@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: tabloid gossip meets the trading floor
-IDEA: a stock exchange where every wife is a stock; one exchange per city
+IDEA: a stock exchange where every Housewife is a stock; one exchange per city
 PICTURE: big city cards on the home cover; the live ranking on each city page
 COLOUR/TYPE: hot pink, yellow, black on white, one accent per franchise; Anton + Archivo
 LAYOUT: black nav, yellow ticker, colour cover, ranking, black ballot band, yellow footer */
@@ -63,9 +63,9 @@ nav a[aria-current=page]{border-bottom-color:var(--fc)}
 .fcard .go{margin-top:8px;font-family:Anton,Impact,sans-serif;font-size:22px;text-transform:uppercase}
 </style>
 <header class="cover band"><div class="wrap">
- <div class="kicker">HWSE · LIVE FAN TRADING · EVERY EPISODE · EVERY WIFE</div>
+ <div class="kicker">HWSE · LIVE FAN TRADING · EVERY EPISODE · EVERY HOUSEWIFE</div>
  <h1>Housewife Stock Exchange</h1>
- <p>Every wife is a stock. Rate them after each episode and watch whose stock is rising or falling the second fans vote.</p>
+ <p>Every Housewife is a stock. Rate them after each episode and watch whose stock is rising or falling the second fans vote.</p>
 </div></header>
 <section class="band"><div class="wrap">
  <h2 style="font-size:clamp(36px,5.4vw,50px);margin-bottom:22px">Pick your exchange</h2>
@@ -285,7 +285,7 @@ function renderFr(){
  $("fk").textContent=`HWSE · ${F.short} · SEASON ${F.season} · ${cur?"EPISODE "+cur:ipoOf(F,cur)?"IPO "+ipoOf(F,cur).short.toUpperCase():"MARKET CLOSED"}`;
  $("fh").textContent=F.exch;
  const ipo=ipoOf(F,cur);
- $("fp").textContent=ipo?`The ${F.exch} goes public on ${ipo.long}, when Season ${F.season} of The Real Housewives of ${F.city} premieres. Here's the listing; trading opens after the first episode.`:`Whose stock is rising after this week's Real Housewives of ${F.city}? Rate every wife and the board moves the second fans vote.`;
+ $("fp").textContent=ipo?`The ${F.exch} goes public on ${ipo.long}, when Season ${F.season} of The Real Housewives of ${F.city} premieres. Here's the listing; trading opens after the first episode.`:`Whose stock is rising after this week's Real Housewives of ${F.city}? Rate every Housewife and the board moves the second fans vote.`;
  $("bh").textContent=ipo?"Pre-IPO listing":"Rising & falling";
  renderBoard();renderBallot();renderOwn();
 }
