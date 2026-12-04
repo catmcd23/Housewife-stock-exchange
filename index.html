@@ -162,6 +162,7 @@ input[type=range]:disabled{opacity:.3}
   <button class="x" id="sbclose" type="button" aria-label="Close">×</button>
   <h2 id="sbt">Sign in to trade</h2>
   <p class="small" id="sbsub">One ballot per fan. Pick whichever way is easiest.</p>
+  <label class="age" id="agerow"><input type="checkbox" id="age18"> <span>I'm 18 or older and agree to the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a></span></label>
   <button id="gsign" class="big" type="button">Continue with Google</button>
   <div class="or" id="sbor"><span>or</span></div>
   <form id="eform" novalidate><label for="email" id="elab">Get a sign-in link by email</label><div class="erow"><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><button id="esend" type="submit">Send link</button></div></form>
@@ -191,13 +192,16 @@ body.docked footer{padding-bottom:90px}
 .erow input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:48px;padding:8px 12px;border:3px solid var(--ink)}
 .erow button{background:var(--ink);color:var(--yel);border:0;padding:0 16px;min-height:48px;font-weight:800}
 .sbmsg{margin:0;font-weight:600;font-size:15px}
+.age{display:flex!important;gap:10px;align-items:flex-start;font-weight:600!important;font-size:15px;margin:0!important;cursor:pointer}
+.age input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
+.age.need{outline:3px solid var(--dn);outline-offset:4px}
 .sbmsg.err{color:var(--dn)}
 [hidden]{display:none!important}
 footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;font-size:14px;font-weight:600;padding:18px max(5vw,16px)}
 #acct button{background:none;border:0;padding:4px;font-weight:800;text-decoration:underline;color:var(--ink);min-height:32px}
 #acct code{font-size:13px;word-break:break-all;background:#fff;padding:2px 6px}
 </style>
-<footer>HWSE is fan-made and unofficial · not affiliated with Bravo · not real stocks · one ballot per fan, this week's episode only<br><span id="acct"></span></footer>
+<footer>HWSE is fan-made and unofficial · not affiliated with Bravo · not real stocks · one ballot per fan, this week's episode only · 18+ · <a href="privacy.html" style="color:var(--ink)">Privacy policy</a><br><span id="acct"></span></footer>
 
 <script src="config.js"></script>
 <script src="franchises.js"></script>
@@ -388,8 +392,10 @@ function openSign(finish){
  sbMsg("");$("signbox").hidden=false;setTimeout(()=>$(finishing?"email":"gsign").focus(),30);
 }
 function closeSign(){$("signbox").hidden=true}
+function ageOk(){if($("age18").checked){$("agerow").classList.remove("need");return true}$("agerow").classList.add("need");sbMsg("Please confirm you're 18 or older to sign in.",true);$("age18").focus();return false}
 function signIn(){openSign(false)}
 async function googleIn(){
+ if(!ageOk())return;
  try{await signInWithPopup(auth,new GoogleAuthProvider());closeSign()}
  catch(e){if(e?.code!=="auth/popup-closed-by-user")sbMsg("Google sign-in didn't work. Allow pop-ups for this site, or use the email link instead.",true)}
 }
@@ -408,6 +414,7 @@ async function emailSubmit(ev){
  ev.preventDefault();
  const email=$("email").value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){sbMsg("Enter your full email address.",true);return}
+ if(!ageOk())return;
  if(finishing){completeLink(email);return}
  $("esend").disabled=true;sbMsg("Sending…");
  try{
@@ -435,6 +442,7 @@ $("go").addEventListener("click",goTrade);$("dockgo").addEventListener("click",g
 $("gsign").addEventListener("click",googleIn);
 $("eform").addEventListener("submit",emailSubmit);
 $("email").addEventListener("input",()=>sbMsg(""));
+$("age18").addEventListener("change",()=>{if($("age18").checked){$("agerow").classList.remove("need");sbMsg("")}});
 $("sbclose").addEventListener("click",closeSign);
 $("signbox").addEventListener("click",e=>{if(e.target.id==="signbox")closeSign()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("signbox").hidden)closeSign()});
