@@ -9,5 +9,5 @@ window.SS_CONFIG = {
     appId: "1:329672091906:web:492c0d41bf06c062883a1b"
   },
   // Your own user ID, so only you see the "open next episode" controls (filled in at step 5).
-  adminUids: [""]
+  adminUids: ["cisk7Nji4pfrH5SISPotQFtvjlh2"]
 };
