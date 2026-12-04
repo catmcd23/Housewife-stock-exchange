@@ -294,7 +294,8 @@ function renderBoard(){
  else if(cur==null){const ipo=ipoOf(F,cur);setTape(ipo?[`<em>${esc(F.short)} IPO · ${esc(ipo.long)} · ${esc(ipo.left)}</em>`,`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`]:[`<em>${esc(F.short)} market closed · trading opens after the next episode (${esc(F.airs)} on Bravo)</em>`])}
  else{const items=rows.filter(o=>o.avg!=null).map(o=>{const pa=P?.[o.id]?.avg,d=pa!=null?o.avg-pa:null;return `<em>${esc(sym(o.id))} ${esc(fmt(o.avg,1))}${d!=null&&Math.abs(d)>=0.05?` <span class="${d>0?"u":"d"}">${d>0?"▲":"▼"}${esc(Math.abs(d).toFixed(1))}</span>`:""}</em>`});
   const head=closed?`<em>${esc(F.short)} Episode ${cur} closing prices · next episode ${esc(F.airs)}</em>`:curCloses?`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur} · trading closes ${esc(etTime(curCloses))}</em>`:`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur}</em>`;
-  setTape(items.length?[head,...items]:[closed?head:`<em>${esc(F.short)} Episode ${cur} trading is open · be the first to rate</em>`])}
+  const listing=`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`;
+  setTape(items.length?[head,...items]:closed?[head,listing]:[`<em>${esc(F.short)} Episode ${cur} trading is open · be the first to rate</em>`,...(curCloses?[`<em>Trading closes ${esc(etTime(curCloses))}</em>`]:[]),listing])}
  $("lbnote").textContent=f?(closed?`Final prices for Episode ${cur}. `:"Price = the average fan rating from −5 to +5, updating live. ")+"Rising and falling compare with last week's closing price.":cur?(closed?`No ratings were submitted for Episode ${cur}.`:"No ratings yet this week. Be the first below."):ipoOf(F,cur)?`Pre-IPO: these stocks start trading after the Season ${F.season} premiere on ${ipoOf(F,cur).long}.`:"";
 }
 function renderBallot(){
@@ -335,8 +336,8 @@ function renderFr(){
 }
 function setTape(items){
  const t=$("tick"),html=items.join(" · ");
- const long=items.length>1;t.classList.toggle("go",long);t.innerHTML=long?html+" · "+html+" · ":html;
- if(long){const w=t.scrollWidth/2;t.style.animationDuration=Math.max(8,w/55)+"s"}
+ t.classList.add("go");t.innerHTML=html+" · "+html+" · ";
+ const w=t.scrollWidth/2;t.style.animationDuration=Math.max(8,w/55)+"s";
 }
 function armClose(){clearTimeout(closeTimer);if(curCloses&&Date.now()<curCloses){const ms=curCloses-Date.now();if(ms<2147000000)closeTimer=setTimeout(()=>{subArm=false;renderFr()},ms+500)}}
 let tradeVisible=false;
