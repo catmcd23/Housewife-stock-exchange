@@ -1,7 +1,7 @@
 // Housewife Stock Exchange (HWSE): markets (franchises) and casts.
 // Each wife's stock symbol is her short-id in capitals, e.g. "sai" trades as $SAI.
 // To change a cast, edit the list here (on GitHub: open this file, click the pencil, edit, Commit changes).
-// Each cast member is ["short-id", "Full Name"], add 1 at the end for a Friend: ["carole", "Carole Radziwill", 1].
+// Each cast member is ["short-id", "Full Name"], add 1 at the end for a Friend: ["carole", "Carole Radziwill"].
 // Keep each short-id lowercase with no spaces, and never reuse one for a different person mid-season.
 window.SS_FRANCHISES = [
   {
@@ -10,7 +10,7 @@ window.SS_FRANCHISES = [
     cast: [
       ["sai", "Sai De Silva"], ["erin", "Erin Lichy"], ["jessel", "Jessel Taank"],
       ["hailey", "Hailey Glassman"], ["erika", "Erika Hammond"], ["daisy", "Daisy Toye"],
-      ["carole", "Carole Radziwill", 1]
+      ["carole", "Carole Radziwill"]
     ]
   },
   {
