@@ -272,6 +272,7 @@ function renderFr(){
 function setTape(items){
  const t=$("tick"),html=items.join(" · ");
  const long=items.length>1;t.classList.toggle("go",long);t.innerHTML=long?html+" · "+html+" · ":html;
+ if(long){const w=t.scrollWidth/2;t.style.animationDuration=Math.max(8,w/90)+"s"}
 }
 function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
 
