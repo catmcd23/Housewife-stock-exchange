@@ -1,0 +1,20 @@
+{
+  "markets": {
+    "rhony": {
+      "season": 16,
+      "episode": 12,
+      "opened": "2026-12-04T03:11:00.402Z"
+    },
+    "rhoslc": {
+      "season": 7,
+      "episode": 12,
+      "opened": "2026-12-04T03:11:00.402Z"
+    },
+    "rhop": {
+      "season": 11,
+      "episode": 8,
+      "opened": "2026-12-04T03:11:00.402Z"
+    }
+  },
+  "updated": "2026-12-04T03:11:00.402Z"
+}
