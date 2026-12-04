@@ -26,7 +26,9 @@ body[data-view=home] #fr,body[data-view=fr] #home{display:none}
 <style>
 nav{background:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px max(5vw,16px)}
 nav a{color:#fff;text-decoration:none;font-family:Anton,Impact,sans-serif;font-size:18px;padding:6px 0;min-height:40px;display:inline-flex;align-items:center;border-bottom:4px solid transparent}
-nav a.home{color:var(--yel);margin-right:auto}
+nav a.home{color:var(--yel)}
+nav a.how{margin-right:auto;margin-left:6px;align-self:center;min-height:36px;padding:2px 12px;border:2px solid var(--yel);color:var(--yel);font-size:16px;text-transform:uppercase}
+nav a.how:hover{background:var(--yel);color:var(--ink)}
 @media(max-width:600px){nav .full{display:none}}
 nav a[aria-current=page]{border-bottom-color:var(--fc)}
 .ticker{background:var(--yel);border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);font-weight:800;white-space:nowrap;overflow:hidden}
@@ -38,7 +40,7 @@ nav a[aria-current=page]{border-bottom-color:var(--fc)}
 .ticker .run em{font-style:normal;margin:0 6px}
 .ticker .run .u{color:var(--up)}.ticker .run .d{color:var(--dn)}
 </style>
-<nav aria-label="Franchises"><a class="home" href="#">HWSE<span class="full">&nbsp;· HOUSEWIFE STOCK EXCHANGE</span></a><span id="navlinks" style="display:contents"></span></nav>
+<nav aria-label="Franchises"><a class="home" href="#">HWSE<span class="full">&nbsp;· HOUSEWIFE STOCK EXCHANGE</span></a><a class="how" href="about.html#how">How to play</a><span id="navlinks" style="display:contents"></span></nav>
 <div class="ticker"><b>MARKET</b><div class="tape"><span class="run" id="tick">Opening the market…</span></div></div>
 
 <!-- ============ HOME ============ -->
@@ -48,6 +50,7 @@ nav a[aria-current=page]{border-bottom-color:var(--fc)}
 .kicker{font-weight:800;font-size:14px}
 .cover h1,.fcover h1{font-size:clamp(54px,10vw,116px);line-height:.92;color:#fff;text-shadow:5px 5px 0 var(--ink);margin-top:6px}
 .cover p,.fcover p{margin:14px 0 0;max-width:32em;font-weight:600}
+.newhere{display:inline-block;margin-top:18px;background:var(--ink);color:var(--yel);font-weight:800;text-decoration:none;padding:10px 16px;min-height:44px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px}
 .fcard{display:grid;grid-template-rows:auto 1fr;color:var(--ink);text-decoration:none;border:3px solid var(--ink);box-shadow:7px 7px 0 var(--ink);background:#fff;transition:transform .15s,box-shadow .15s}
 .fcard:hover{transform:translate(-2px,-2px);box-shadow:9px 9px 0 var(--ink)}
@@ -66,6 +69,7 @@ nav a[aria-current=page]{border-bottom-color:var(--fc)}
  <div class="kicker">HWSE · LIVE FAN TRADING · EVERY EPISODE · EVERY HOUSEWIFE</div>
  <h1>Housewife Stock Exchange</h1>
  <p>Every Housewife is a stock. Rate them after each episode and watch whose stock is rising or falling the second fans vote.</p>
+ <a class="newhere" href="about.html#how">New here? How to play →</a>
 </div></header>
 <section class="band"><div class="wrap">
  <h2 style="font-size:clamp(36px,5.4vw,50px);margin-bottom:22px">Pick your exchange</h2>
