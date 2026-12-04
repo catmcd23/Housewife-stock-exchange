@@ -97,6 +97,7 @@ ol.lb{list-style:none;margin:0;padding:0}
 .bar i{position:absolute;top:0;bottom:0;background:var(--fc);transition:left .5s,width .5s}
 .bar i.neg{background:var(--ink)}
 .meta{font-size:14px;color:var(--mut)}
+.meta:empty{display:none}
 .sc{justify-self:end;width:100px;height:100px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-content:center;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1;white-space:nowrap;transform:rotate(-5deg)}
 .sc.hot{background:var(--yel)}
 .lb li:nth-child(even) .sc{transform:rotate(4deg)}
@@ -287,13 +288,13 @@ function renderBoard(){
   const pa=P?.[o.id]?.avg;let dl=o.avg!=null?rating(o.avg):ipoOf(F,cur)?"<small>PRE-IPO</small>":"<small>&nbsp;</small>";
   if(o.avg!=null&&pa!=null){const d=o.avg-pa;dl=Math.abs(d)<0.05?"<small>FLAT</small>":`<small class="${d>0?"u":"d"}">${d>0?"▲ RISING":"▼ FALLING"}<br>${Math.abs(d).toFixed(1)}</small>`}
   const bar=o.avg!=null?`<i class="${o.avg<0?"neg":""}" style="left:${o.avg<0?50+o.avg*10:50}%;width:${Math.abs(o.avg)*10}%"></i>`:"";
-  return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span><div class="bar">${bar}</div><div class="meta">${o.n?o.n+" rating"+(o.n>1?"s":""):ipoOf(F,cur)?"Lists on IPO day":"No ratings yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
+  return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span><div class="bar">${bar}</div><div class="meta">${o.n?"":ipoOf(F,cur)?"Lists on IPO day":"Not traded yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
  }).join("");
  const top=rows.find(o=>o.avg!=null);
  if(!cfgLoaded)setTape(["<em>Opening the market…</em>"]);
  else if(cur==null){const ipo=ipoOf(F,cur);setTape(ipo?[`<em>${esc(F.short)} IPO · ${esc(ipo.long)} · ${esc(ipo.left)}</em>`,`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`]:[`<em>${esc(F.short)} market closed · trading opens after the next episode (${esc(F.airs)} on Bravo)</em>`])}
  else{const items=rows.filter(o=>o.avg!=null).map(o=>{const pa=P?.[o.id]?.avg,d=pa!=null?o.avg-pa:null;return `<em>${esc(sym(o.id))} ${esc(fmt(o.avg,1))}${d!=null&&Math.abs(d)>=0.05?` <span class="${d>0?"u":"d"}">${d>0?"▲":"▼"}${esc(Math.abs(d).toFixed(1))}</span>`:""}</em>`});
-  const head=closed?`<em>${esc(F.short)} Episode ${cur} closing prices · next episode ${esc(F.airs)}</em>`:curCloses?`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur} · trading closes ${esc(etTime(curCloses))}</em>`:`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur}</em>`;
+  const head=closed?`<em>${esc(F.short)} Episode ${cur} closing prices · next episode ${esc(F.airs)}</em>`:curCloses?`<em>${esc(F.short)} Episode ${cur} trading now · closes ${esc(etTime(curCloses))}</em>`:`<em>${esc(F.short)} Episode ${cur} trading now</em>`;
   const listing=`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`;
   setTape(items.length?[head,...items]:closed?[head,listing]:[`<em>${esc(F.short)} Episode ${cur} trading is open · be the first to rate</em>`,...(curCloses?[`<em>Trading closes ${esc(etTime(curCloses))}</em>`]:[]),listing])}
  $("lbnote").textContent=f?(closed?`Final prices for Episode ${cur}. `:"Price = the average fan rating from −5 to +5, updating live. ")+"Rising and falling compare with last week's closing price.":cur?(closed?`No ratings were submitted for Episode ${cur}.`:"No ratings yet this week. Be the first below."):ipoOf(F,cur)?`Pre-IPO: these stocks start trading after the Season ${F.season} premiere on ${ipoOf(F,cur).long}.`:"";
