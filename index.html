@@ -138,13 +138,14 @@ input[type=range]:disabled{opacity:.3}
  <div class="kicker" id="fk">LIVE FAN POLL</div>
  <h1 id="fh">Standings</h1>
  <p id="fp"></p>
+ <div class="cta" id="cta" hidden><button id="go" type="button">Place your trades ↓</button><span id="ctanote"></span></div>
 </div></header>
 <section class="band"><div class="wrap">
  <div class="bhead"><h2 id="bh">Rising &amp; falling</h2><span class="small" id="upd"></span></div>
  <ol class="lb" id="lb"></ol>
  <p class="small" id="lbnote"></p>
 </div></section>
-<section class="band ballot"><div class="wrap">
+<section class="band ballot" id="trade"><div class="wrap">
  <div class="bhead"><h2 id="blt">Rate the stocks</h2></div>
  <p class="small" style="margin:0" id="bnote">Slide from −5 (sell: worst week) to +5 (buy: owned the episode). 0 is a hold; a dash means not rated. Nothing counts until you place your trades, and once you confirm, your ratings for this episode are final. Voting closes at 11:59 PM ET the night before the next episode.</p>
  <p class="tip" id="tip" hidden></p>
@@ -156,7 +157,16 @@ input[type=range]:disabled{opacity:.3}
 </div></section>
 </div>
 
+<div class="dock" id="dock" hidden><span id="docktext"></span><button id="dockgo" type="button">Trade now ↓</button></div>
 <style>
+.cta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.cta[hidden],.dock[hidden],.cta button[hidden]{display:none}
+.cta button{background:var(--yel);color:var(--ink);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:12px 24px;min-height:56px;font-family:Anton,Impact,sans-serif;font-size:26px;text-transform:uppercase}
+.cta button:active,.dock button:active{transform:translate(3px,3px);box-shadow:none}
+.cta span{font-weight:800;color:#fff;text-shadow:1px 1px 0 var(--ink)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));border-top:4px solid var(--yel);font-weight:800;font-size:15px}
+.dock button{flex:none;background:var(--yel);color:var(--ink);border:0;padding:10px 18px;min-height:44px;font-family:Anton,Impact,sans-serif;font-size:20px;text-transform:uppercase;box-shadow:4px 4px 0 var(--fc)}
+body.docked footer{padding-bottom:90px}
 footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;font-size:14px;font-weight:600;padding:18px max(5vw,16px)}
 #acct button{background:none;border:0;padding:4px;font-weight:800;text-decoration:underline;color:var(--ink);min-height:32px}
 #acct code{font-size:13px;word-break:break-all;background:#fff;padding:2px 6px}
@@ -260,9 +270,9 @@ function renderBallot(){
  $("tip").hidden=!(open&&curCloses);if(open&&curCloses)$("tip").textContent=`Tip: voting for Episode ${cur} closes ${etTime(curCloses)}, the night before the next episode. Place your trades before the closing bell!`;
  $("bnote").hidden=!open;$("ballot").hidden=!open;$("sub").hidden=!open;
  const cl=$("closed");cl.hidden=open;
- if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens right after it airs (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";return}
+ if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens right after it airs (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";renderCta();return}
  $("ballot").innerHTML=F.cast.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${esc(id)}" class="nm">${esc(name)}</label><output id="o-${esc(id)}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${esc(id)}" data-id="${esc(id)}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${esc(id)}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5 sell</span><span>0 hold</span><span>+5 buy</span></div></div>`}).join("");
- renderSub();
+ renderSub();renderCta();
 }
 function renderSub(){
  const el=$("sub");if(!F||el.hidden)return;
@@ -295,6 +305,20 @@ function setTape(items){
  if(long){const w=t.scrollWidth/2;t.style.animationDuration=Math.max(8,w/55)+"s"}
 }
 function armClose(){clearTimeout(closeTimer);if(curCloses&&Date.now()<curCloses){const ms=curCloses-Date.now();if(ms<2147000000)closeTimer=setTimeout(()=>{subArm=false;renderFr()},ms+500)}}
+let tradeVisible=false;
+new IntersectionObserver(es=>{for(const e of es)tradeVisible=e.isIntersecting;renderDock()},{threshold:0.15}).observe($("trade"));
+function goTrade(){$("trade").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
+function renderCta(){
+ const on=!!F&&isOpen();
+ $("cta").hidden=!on;
+ if(on){$("go").hidden=submitted;$("ctanote").textContent=submitted?`✓ Your Episode ${cur} trade is in`:`Episode ${cur} is trading now${curCloses?" · closes "+etTime(curCloses):""}`}
+ renderDock();
+}
+function renderDock(){
+ const show=!!F&&isOpen()&&!submitted&&!tradeVisible;
+ $("dock").hidden=!show;document.body.classList.toggle("docked",show);
+ if(show)$("docktext").textContent=`${F.short} Episode ${cur} is trading`;
+}
 function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
 
 /* ---------- my ballot ---------- */
@@ -337,6 +361,7 @@ $("own").addEventListener("click",async e=>{
   e.target.disabled=true;try{await setDoc(doc(fs,"f",F.id),{season:F.season,ep:n,k:F.season*1000+n})}catch(err){e.target.disabled=false;showMsg("Couldn't open voting. Check that your user ID is in the Firebase rules, then try again.")}}
  if(e.target.id==="adv"&&!busy){if(!arm){arm=true;renderOwn();setTimeout(()=>{if(arm&&!busy){arm=false;renderOwn()}},5000)}else advance()}
 });
+$("go").addEventListener("click",goTrade);$("dockgo").addEventListener("click",goTrade);
 $("acct").addEventListener("click",e=>{if(e.target.id==="signout")signOut(auth);if(e.target.id==="signin2")signIn()});
 
 /* ---------- routing ---------- */
@@ -345,7 +370,7 @@ function route(){
  if(unsub){unsub();unsub=null}
  F=f;document.body.dataset.view=F?"fr":"home";$("msg").hidden=true;
  document.title=F?`${F.exch} · HWSE`:"Housewife Stock Exchange";
- if(!F){renderHome();window.scrollTo(0,0);return}
+ if(!F){renderDock();renderHome();window.scrollTo(0,0);return}
  document.documentElement.style.setProperty("--fc",F.color);
  ballots=[];cur=cfg[F.id]?.ep??null;curK=cfg[F.id]?.k??null;curCloses=cfg[F.id]?.closes??null;curFrozen=!!cfg[F.id]?.frozen;armClose();cfgLoaded=!!cfg[F.id];arm=false;busy=false;sending=false;syncMine();
  $("upd").textContent="";
