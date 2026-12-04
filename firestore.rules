@@ -1,0 +1,45 @@
+rules_version = '2';
+// Housewife Stock Exchange (HWSE): Firestore security rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['cisk7Nji4pfrH5SISPotQFtvjlh2'];
+    }
+
+    function isMarket(fid) {
+      return fid in ['rhony', 'rhoslc', 'rhop'];
+    }
+
+    // A ballot is only accepted, already submitted, for the episode open right now in that market.
+    function validBallot(fid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ep', 's', 'submitted']) &&
+        d.submitted == true &&
+        d.ep == get(/databases/$(database)/documents/f/$(fid)).data.ep &&
+        d.s is map && d.s.size() >= 1 && d.s.size() <= 15;
+    }
+
+    // f/{market} holds which episode is open: everyone reads, only you change it.
+    match /f/{fid} {
+      allow read: if true;
+      allow write: if isAdmin() && isMarket(fid);
+
+      // Frozen closing prices of past episodes.
+      match /results/{ep} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+
+      // One ballot per signed-in fan per market, stored under their user ID.
+      // Once submitted it cannot change: the only allowed update is a ballot for a NEWER episode.
+      match /ballots/{uid} {
+        allow read: if true;
+        allow create: if request.auth != null && request.auth.uid == uid && isMarket(fid) && validBallot(fid);
+        allow update: if request.auth != null && request.auth.uid == uid && validBallot(fid)
+                      && request.resource.data.ep > resource.data.ep;
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}
