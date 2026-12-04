@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     function isMarket(fid) {
-      return fid in ['rhony', 'rhoslc', 'rhop'];
+      return fid in ['rhony', 'rhonj', 'rhoslc', 'rhop'];
     }
 
     // A ballot is only accepted, already submitted, for the episode open right now in that market.

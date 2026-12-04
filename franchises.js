@@ -1,4 +1,5 @@
 // Housewife Stock Exchange (HWSE): markets (franchises) and casts.
+// ipo: "YYYY-MM-DD" marks a market that has not premiered yet (shown as an upcoming IPO).
 // Each wife's stock symbol is her short-id in capitals, e.g. "sai" trades as $SAI.
 // To change a cast, edit the list here (on GitHub: open this file, click the pencil, edit, Commit changes).
 // Each cast member is ["short-id", "Full Name"]; add 1 at the end for a Friend, e.g. ["robyn", "Robyn Dixon", 1].
@@ -11,6 +12,15 @@ window.SS_FRANCHISES = [
       ["sai", "Sai De Silva"], ["erin", "Erin Lichy"], ["jessel", "Jessel Taank"],
       ["hailey", "Hailey Glassman"], ["erika", "Erika Hammond"], ["daisy", "Daisy Toye"],
       ["carole", "Carole Radziwill"]
+    ]
+  },
+  {
+    id: "rhonj", short: "RHONJ", city: "New Jersey", exch: "New Jersey Exchange",
+    season: 15, airs: "Tuesdays", color: "#00a19a", ipo: "2027-01-19",
+    cast: [
+      ["teresa", "Teresa Giudice"], ["melissa", "Melissa Gorga"], ["dolores", "Dolores Catania"],
+      ["malvina", "Malvina Blloshmi"], ["xio", "Xio Cammarota"], ["juliette", "Juliette Collazo"],
+      ["deeba", "Deeba Patel"], ["natia", "Natia Rufolo"], ["vanessa", "Vanessa Barerra", 1]
     ]
   },
   {
