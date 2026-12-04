@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Housewife Stock Exchange</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* VOICE: tabloid gossip meets the trading floor
 IDEA: a stock exchange where every Housewife is a stock; one exchange per city
 PICTURE: big city cards on the home cover; the live ranking on each city page
 COLOUR/TYPE: hot pink, yellow, black on white, one accent per franchise; Anton + Archivo
 LAYOUT: black nav, yellow ticker, colour cover, ranking, black ballot band, yellow footer */
+@font-face{font-family:Anton;font-weight:400;font-display:swap;src:url(fonts/anton-400.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-400.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-600.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-800.woff2) format("woff2")}
 :root{color-scheme:light;--pink:#ff2e88;--fc:#ff2e88;--yel:#ffe500;--ink:#111;--mut:#555;--soft:#f1f1f1;--up:#0b7a3e;--dn:#c4123a}
 :root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -211,9 +214,9 @@ footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;f
 <script src="config.js"></script>
 <script src="franchises.js"></script>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeApp} from "./vendor/firebase/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc} from "./vendor/firebase/firebase-firestore.js";
+import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from "./vendor/firebase/firebase-auth.js";
 {
 const FR=window.SS_FRANCHISES||[],CFG=window.SS_CONFIG||{};
 const MAXEP=60;
@@ -236,7 +239,7 @@ const fmt=(v,d)=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(d);
 const dataOf=d=>{const raw=typeof d?.data==="function"?d.data():d?.data;return raw&&typeof raw==="object"?raw:null};
 const clean=(s,cast)=>{const r={};if(s&&typeof s==="object")for(const [id] of cast){const v=num(s[id]);if(v!=null)r[id]=v}return r};
 
-const app=initializeApp(CFG.firebase),fs=getFirestore(app),auth=getAuth(app);
+const app=initializeApp(CFG.firebase),fs=getFirestore(app),auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});
 const ADMINS=(CFG.adminUids||[]).filter(Boolean);
 
 let F=null,myId=null,isOwner=false;
@@ -402,7 +405,7 @@ function ageOk(){if($("age18").checked){$("agerow").classList.remove("need");ret
 function signIn(){openSign(false)}
 async function googleIn(){
  if(!ageOk())return;
- try{await signInWithPopup(auth,new GoogleAuthProvider());closeSign()}
+ try{await signInWithPopup(auth,new GoogleAuthProvider(),browserPopupRedirectResolver);closeSign()}
  catch(e){if(e?.code!=="auth/popup-closed-by-user")sbMsg("Google sign-in didn't work. Allow pop-ups for this site, or use the email link instead.",true)}
 }
 async function completeLink(email){
