@@ -104,7 +104,8 @@ ol.lb{list-style:none;margin:0;padding:0}
 .ballot .bhead h2{color:var(--yel)}
 .ballot .small{color:#cfcfcf}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:20px}
-.grid[hidden],.closed[hidden],.own[hidden],.sub[hidden],.msg[hidden]{display:none}
+.tip{display:inline-block;margin:14px 0 0;background:var(--yel);color:var(--ink);font-weight:800;padding:6px 12px;border:3px solid #fff}
+.tip[hidden],.grid[hidden],.closed[hidden],.own[hidden],.sub[hidden],.msg[hidden]{display:none}
 .card{background:#fff;color:var(--ink);border:3px solid var(--fc);box-shadow:6px 6px 0 var(--fc);padding:14px 16px 10px}
 .card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card .nm{font-size:16px}
@@ -145,7 +146,8 @@ input[type=range]:disabled{opacity:.3}
 </div></section>
 <section class="band ballot"><div class="wrap">
  <div class="bhead"><h2 id="blt">Rate the stocks</h2></div>
- <p class="small" style="margin:0" id="bnote">Slide from −5 (sell: worst week) to +5 (buy: owned the episode). 0 is a hold; a dash means not rated. Nothing counts until you hit Submit, and once you submit, your ratings for this episode are locked.</p>
+ <p class="small" style="margin:0" id="bnote">Slide from −5 (sell: worst week) to +5 (buy: owned the episode). 0 is a hold; a dash means not rated. Nothing counts until you hit Submit, and once you submit, your ratings for this episode are locked. Voting closes at 11:59 PM ET the night before the next episode.</p>
+ <p class="tip" id="tip" hidden></p>
  <div class="msg" id="msg" hidden></div>
  <div class="closed" id="closed" hidden></div>
  <div class="grid" id="ballot"></div>
@@ -174,6 +176,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>(typeof v==="number"&&Number.isInteger(v)&&v>=-5&&v<=5)?v:null;
 const sym=id=>"$"+String(id).toUpperCase();
+const ETF=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const etTime=ms=>ETF.format(new Date(ms))+" ET";
+const isOpen=()=>cur!=null&&!curFrozen&&!(curCloses&&Date.now()>=curCloses);
+function cfgOpen(c){return !!(c&&c.ep&&!c.frozen&&!(c.closes&&Date.now()>=c.closes))}
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function ipoOf(f,ep){
  if(!f.ipo||ep)return null;const m=String(f.ipo).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return null;
@@ -190,7 +196,7 @@ const ADMINS=(CFG.adminUids||[]).filter(Boolean);
 
 let F=null,myId=null,isOwner=false;
 const cfg={},allRes={};
-let ballots=[],cur=null,curK=null,cfgLoaded=false,myScores={},submitted=false,subArm=false,sending=false,arm=false,busy=false,unsub=null;
+let ballots=[],cur=null,curK=null,curCloses=null,curFrozen=false,closeTimer=null,cfgLoaded=false,myScores={},submitted=false,subArm=false,sending=false,arm=false,busy=false,unsub=null;
 
 /* ---------- shared stats ---------- */
 function live(){
@@ -219,16 +225,16 @@ function renderHome(){
  $("cards").innerHTML=FR.map(f=>{
   const c=cfg[f.id],t=lastTop(f);
   const ipo=c?ipoOf(f,c.ep):null;
-  const stat=!c?"Loading…":c.ep?`Episode ${c.ep} voting open`:ipo?`IPO · ${ipo.short}`:"Between episodes";
-  return `<a class="fcard" href="#${esc(f.id)}" style="--c:${esc(f.color)}"><div class="top"><span class="short">${esc(f.short)} · SEASON ${esc(f.season)}</span><span class="city">${esc(f.city)}</span></div><div class="body"><span class="nick">${esc(f.exch)}</span><span class="stat${c&&c.ep?"":ipo?" ipo":" off"}">${stat}</span><span class="lead">${ipo?`Goes public when Season ${esc(f.season)} premieres · ${esc(ipo.left)}`:t?`Last week's top stock: ${esc(sym(t.id))} ${esc(t.name)} (${fmt(t.avg,1)})`:`New episodes ${esc(f.airs)} on Bravo`}</span><span class="go">${c&&c.ep?"Start rating →":ipo?"See the prospectus →":"See the board →"}</span></div></a>`;
+  const stat=!c?"Loading…":cfgOpen(c)?`Episode ${c.ep} voting open`:c.ep?`Episode ${c.ep} closed`:ipo?`IPO · ${ipo.short}`:"Between episodes";
+  return `<a class="fcard" href="#${esc(f.id)}" style="--c:${esc(f.color)}"><div class="top"><span class="short">${esc(f.short)} · SEASON ${esc(f.season)}</span><span class="city">${esc(f.city)}</span></div><div class="body"><span class="nick">${esc(f.exch)}</span><span class="stat${cfgOpen(c)?"":ipo?" ipo":" off"}">${stat}</span><span class="lead">${cfgOpen(c)&&c.closes?`Voting closes ${esc(etTime(c.closes))}`:ipo?`Goes public when Season ${esc(f.season)} premieres · ${esc(ipo.left)}`:t?`Last week's top stock: ${esc(sym(t.id))} ${esc(t.name)} (${fmt(t.avg,1)})`:`New episodes ${esc(f.airs)} on Bravo`}</span><span class="go">${cfgOpen(c)?"Start rating →":ipo?"See the prospectus →":"See the board →"}</span></div></a>`;
  }).join("");
- if(!F){const items=FR.map(f=>{const c=cfg[f.id],t=lastTop(f),ipo=c?ipoOf(f,c.ep):null;return `<em>${esc(f.short)}: ${c?.ep?`Episode ${c.ep} trading open`:ipo?`IPO ${esc(ipo.long)} · ${esc(ipo.left)}`:"market closed"}${t?` · top stock ${esc(sym(t.id))} ${esc(fmt(t.avg,1))}`:""}</em>`});setTape(items)}
+ if(!F){const items=FR.map(f=>{const c=cfg[f.id],t=lastTop(f),ipo=c?ipoOf(f,c.ep):null;return `<em>${esc(f.short)}: ${cfgOpen(c)?`Episode ${c.ep} trading open`:c?.ep?`Episode ${c.ep} closed · final prices`:ipo?`IPO ${esc(ipo.long)} · ${esc(ipo.left)}`:"market closed"}${t?` · top stock ${esc(sym(t.id))} ${esc(fmt(t.avg,1))}`:""}</em>`});setTape(items)}
 }
 
 /* ---------- franchise page ---------- */
 function renderBoard(){
  if(!F)return;
- const {st:S,fans:f}=cur?live():{st:Object.fromEntries(F.cast.map(([id])=>[id,{n:0,avg:null}])),fans:0};
+ const closed=cur!=null&&!isOpen(),{st:S,fans:f}=cur?live():{st:Object.fromEntries(F.cast.map(([id])=>[id,{n:0,avg:null}])),fans:0};
  const P=cur&&cur>1?frozen(F.id,F.cast,curK-1).st:null;
  const rows=F.cast.map(([id,name,fr],i)=>({id,name,fr,i,...S[id]})).sort((a,b)=>(b.avg??-99)-(a.avg??-99)||a.i-b.i);
  let r=0,prev=null;
@@ -243,16 +249,18 @@ function renderBoard(){
  if(!cfgLoaded)setTape(["<em>Opening the market…</em>"]);
  else if(cur==null){const ipo=ipoOf(F,cur);setTape(ipo?[`<em>${esc(F.short)} IPO · ${esc(ipo.long)} · ${esc(ipo.left)}</em>`,`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`]:[`<em>${esc(F.short)} market closed · trading opens after the next episode (${esc(F.airs)} on Bravo)</em>`])}
  else{const items=rows.filter(o=>o.avg!=null).map(o=>{const pa=P?.[o.id]?.avg,d=pa!=null?o.avg-pa:null;return `<em>${esc(sym(o.id))} ${esc(fmt(o.avg,1))}${d!=null&&Math.abs(d)>=0.05?` <span class="${d>0?"u":"d"}">${d>0?"▲":"▼"}${esc(Math.abs(d).toFixed(1))}</span>`:""}</em>`});
-  setTape(items.length?[`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur}</em>`,...items]:[`<em>${esc(F.short)} Episode ${cur} trading is open · be the first to rate</em>`])}
- $("lbnote").textContent=f?"Price = the average fan rating from −5 to +5, updating live. Rising and falling compare with last week's closing price.":cur?"No ratings yet this week. Be the first below.":ipoOf(F,cur)?`Pre-IPO: these stocks start trading after the Season ${F.season} premiere on ${ipoOf(F,cur).long}.`:"";
+  const head=closed?`<em>${esc(F.short)} Episode ${cur} closing prices · next episode ${esc(F.airs)}</em>`:curCloses?`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur} · trading closes ${esc(etTime(curCloses))}</em>`:`<em>${f} ${f===1?"fan has":"fans have"} rated ${esc(F.short)} Episode ${cur}</em>`;
+  setTape(items.length?[head,...items]:[closed?head:`<em>${esc(F.short)} Episode ${cur} trading is open · be the first to rate</em>`])}
+ $("lbnote").textContent=f?(closed?`Final prices for Episode ${cur}. `:"Price = the average fan rating from −5 to +5, updating live. ")+"Rising and falling compare with last week's closing price.":cur?(closed?`No ratings were submitted for Episode ${cur}.`:"No ratings yet this week. Be the first below."):ipoOf(F,cur)?`Pre-IPO: these stocks start trading after the Season ${F.season} premiere on ${ipoOf(F,cur).long}.`:"";
 }
 function renderBallot(){
  if(!F)return;
- const open=cur!=null,on=open&&!submitted;
+ const open=isOpen(),on=open&&!submitted;
  $("blt").textContent=open?`Rate the stocks · Episode ${cur}`:"Rate the stocks";
+ $("tip").hidden=!(open&&curCloses);if(open&&curCloses)$("tip").textContent=`Tip: voting for Episode ${cur} closes ${etTime(curCloses)}, the night before the next episode. Submit before then!`;
  $("bnote").hidden=!open;$("ballot").hidden=!open;$("sub").hidden=!open;
  const cl=$("closed");cl.hidden=open;
- if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";return}
+ if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens right after it airs (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";return}
  $("ballot").innerHTML=F.cast.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${esc(id)}" class="nm">${esc(name)}</label><output id="o-${esc(id)}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${esc(id)}" data-id="${esc(id)}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${esc(id)}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5 sell</span><span>0 hold</span><span>+5 buy</span></div></div>`}).join("");
  renderSub();
 }
@@ -286,6 +294,7 @@ function setTape(items){
  const long=items.length>1;t.classList.toggle("go",long);t.innerHTML=long?html+" · "+html+" · ":html;
  if(long){const w=t.scrollWidth/2;t.style.animationDuration=Math.max(8,w/55)+"s"}
 }
+function armClose(){clearTimeout(closeTimer);if(curCloses&&Date.now()<curCloses){const ms=curCloses-Date.now();if(ms<2147000000)closeTimer=setTimeout(()=>{subArm=false;renderFr()},ms+500)}}
 function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
 
 /* ---------- my ballot ---------- */
@@ -294,9 +303,9 @@ function loadDraft(){try{return clean(JSON.parse(localStorage.getItem(dkey())||"
 function saveDraft(){try{localStorage.setItem(dkey(),JSON.stringify(myScores))}catch(e){}}
 function mineSubmitted(){const m=ballots.find(b=>b.id===myId);return !!(m&&m.k===curK&&m.sub)}
 function syncMine(){if(!F)return;const m=ballots.find(b=>b.id===myId);if(m&&m.k===curK&&m.sub){submitted=true;myScores={...m.s}}else{submitted=false;myScores=cur!=null?loadDraft():{}}subArm=false}
-function setScore(id,v){if(!F||cur==null||submitted)return;if(v!=null)myScores[id]=v;else delete myScores[id];subArm=false;saveDraft();renderSub()}
+function setScore(id,v){if(!F||!isOpen()||submitted)return;if(v!=null)myScores[id]=v;else delete myScores[id];subArm=false;saveDraft();renderSub()}
 async function submit(){
- if(!F||submitted||sending||!myId||!Object.keys(myScores).length)return;
+ if(!F||!isOpen()||submitted||sending||!myId||!Object.keys(myScores).length)return;
  const fid=F.id,ep=cur,k=curK,s={...myScores};sending=true;renderSub();
  try{
   await setDoc(doc(fs,"f",fid,"ballots",myId),{ep,k,s,submitted:true});
@@ -338,7 +347,7 @@ function route(){
  document.title=F?`${F.exch} · HWSE`:"Housewife Stock Exchange";
  if(!F){renderHome();window.scrollTo(0,0);return}
  document.documentElement.style.setProperty("--fc",F.color);
- ballots=[];cur=cfg[F.id]?.ep??null;curK=cfg[F.id]?.k??null;cfgLoaded=!!cfg[F.id];arm=false;busy=false;sending=false;syncMine();
+ ballots=[];cur=cfg[F.id]?.ep??null;curK=cfg[F.id]?.k??null;curCloses=cfg[F.id]?.closes??null;curFrozen=!!cfg[F.id]?.frozen;armClose();cfgLoaded=!!cfg[F.id];arm=false;busy=false;sending=false;syncMine();
  $("upd").textContent="";
  const fid=F.id;
  unsub=onSnapshot(collection(fs,"f",fid,"ballots"),s=>{
@@ -357,8 +366,9 @@ for(const f of FR){
  onSnapshot(doc(fs,"f",f.id),s=>{
   const v=dataOf(s)||{},season=Number.isInteger(v.season)?v.season:f.season,n=+v.ep;
   const ep=season===f.season&&Number.isInteger(n)&&n>=1&&n<=MAXEP?n:null,k=ep?(Number.isInteger(v.k)?v.k:season*1000+ep):null,changed=cfg[f.id]?.k!==k;
-  cfg[f.id]={ep,k};
-  if(F&&F.id===f.id){cur=ep;curK=k;cfgLoaded=true;if(changed)syncMine();renderFr()}else if(!F)renderHome();
+  const closes=ep&&Number.isFinite(v.closes)?v.closes:null,frozen=!!(ep&&v.frozen);
+  cfg[f.id]={ep,k,closes,frozen};
+  if(F&&F.id===f.id){cur=ep;curK=k;curCloses=closes;curFrozen=frozen;armClose();cfgLoaded=true;if(changed)syncMine();renderFr()}else if(!F)renderHome();
  },()=>{cfg[f.id]={ep:null,k:null};if(F&&F.id===f.id){cfgLoaded=true;renderFr()}else if(!F)renderHome()});
  onSnapshot(collection(fs,"f",f.id,"results"),s=>{
   const r={};for(const d of s.docs){const n=+d.id,v=dataOf(d);if(Number.isInteger(n)&&v)r[n<1000?f.season*1000+n:n]=v}allRes[f.id]=r;

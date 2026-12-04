@@ -1,7 +1,7 @@
 // HWSE automatic episode schedule.
 // Runs on GitHub Actions every 30 minutes. For each exchange in franchises.js it asks TVmaze
-// which episodes of the current season have finished airing. When a newer episode has aired,
-// it freezes the open episode's closing prices into results/ and opens the new episode.
+// for the current season's episodes. Voting opens when an episode finishes airing and closes
+// at 11:59 PM Eastern the night before the next one; closing prices are frozen into results/.
 import fs from "node:fs";
 import vm from "node:vm";
 import { advanceMarket } from "./market.mjs";
@@ -14,14 +14,10 @@ function loadFranchises() {
   return ctx.window.SS_FRANCHISES || [];
 }
 
-async function airedEpisodes(f, now) {
+async function seasonEpisodes(f) {
   const res = await fetch(`https://api.tvmaze.com/shows/${f.tvmaze}/episodes`);
   if (!res.ok) throw new Error(`TVmaze answered ${res.status}`);
-  const all = await res.json();
-  return all
-    .filter(e => e.season === f.season && Number.isInteger(e.number) && e.airstamp)
-    .filter(e => Date.parse(e.airstamp) + ((e.runtime || 60) + OPEN_DELAY_MIN) * 60000 <= now)
-    .map(e => e.number);
+  return (await res.json()).filter(e => e.season === f.season);
 }
 
 async function main() {
@@ -43,8 +39,8 @@ async function main() {
   for (const f of loadFranchises()) {
     if (!f.tvmaze) { console.log(`${f.short}: no tvmaze id, skipped`); continue; }
     try {
-      const aired = await airedEpisodes(f, now);
-      const result = await advanceMarket(db, f, aired);
+      const episodes = await seasonEpisodes(f);
+      const result = await advanceMarket(db, f, episodes, now, OPEN_DELAY_MIN);
       console.log(`${f.short}: ${result.note}`);
       if (result.opened) {
         status.markets[f.id] = { season: f.season, episode: result.opened, opened: new Date(now).toISOString() };

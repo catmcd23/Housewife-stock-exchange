@@ -13,11 +13,15 @@ service cloud.firestore {
     }
 
     // A ballot is only accepted, already submitted, for the episode open right now in that market.
+    // Voting closes at the market's "closes" time (11:59 PM ET the night before the next episode).
     function validBallot(fid) {
       let d = request.resource.data;
+      let c = get(/databases/$(database)/documents/f/$(fid)).data;
       return d.keys().hasOnly(['ep', 'k', 's', 'submitted']) &&
         d.submitted == true &&
-        d.k == get(/databases/$(database)/documents/f/$(fid)).data.k &&
+        d.k == c.k &&
+        c.get('frozen', false) == false &&
+        (!('closes' in c) || request.time.toMillis() < c.closes) &&
         d.s is map && d.s.size() >= 1 && d.s.size() <= 15;
     }
 
