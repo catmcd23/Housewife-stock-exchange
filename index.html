@@ -146,7 +146,7 @@ input[type=range]:disabled{opacity:.3}
 </div></section>
 <section class="band ballot"><div class="wrap">
  <div class="bhead"><h2 id="blt">Rate the stocks</h2></div>
- <p class="small" style="margin:0" id="bnote">Slide from −5 (sell: worst week) to +5 (buy: owned the episode). 0 is a hold; a dash means not rated. Nothing counts until you hit Submit, and once you submit, your ratings for this episode are locked. Voting closes at 11:59 PM ET the night before the next episode.</p>
+ <p class="small" style="margin:0" id="bnote">Slide from −5 (sell: worst week) to +5 (buy: owned the episode). 0 is a hold; a dash means not rated. Nothing counts until you place your trades, and once you confirm, your ratings for this episode are final. Voting closes at 11:59 PM ET the night before the next episode.</p>
  <p class="tip" id="tip" hidden></p>
  <div class="msg" id="msg" hidden></div>
  <div class="closed" id="closed" hidden></div>
@@ -257,7 +257,7 @@ function renderBallot(){
  if(!F)return;
  const open=isOpen(),on=open&&!submitted;
  $("blt").textContent=open?`Rate the stocks · Episode ${cur}`:"Rate the stocks";
- $("tip").hidden=!(open&&curCloses);if(open&&curCloses)$("tip").textContent=`Tip: voting for Episode ${cur} closes ${etTime(curCloses)}, the night before the next episode. Submit before then!`;
+ $("tip").hidden=!(open&&curCloses);if(open&&curCloses)$("tip").textContent=`Tip: voting for Episode ${cur} closes ${etTime(curCloses)}, the night before the next episode. Place your trades before the closing bell!`;
  $("bnote").hidden=!open;$("ballot").hidden=!open;$("sub").hidden=!open;
  const cl=$("closed");cl.hidden=open;
  if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens right after it airs (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";return}
@@ -267,9 +267,9 @@ function renderBallot(){
 function renderSub(){
  const el=$("sub");if(!F||el.hidden)return;
  const k=Object.keys(myScores).length,n=F.cast.length;
- if(submitted){el.innerHTML=`<div class="done"><b>Your Episode ${cur} ratings are in</b>Trades locked. Watch the board move until next week's episode.</div>`;return}
- if(!myId){el.innerHTML=`<button id="signin"${k?"":" disabled"}>Sign in to submit</button><span class="small">${k} of ${n} rated · sign in with Google so every fan gets one ballot</span>`;return}
- el.innerHTML=`<button id="send"${subArm?' class="arm"':""}${!k||sending?" disabled":""}>${sending?"Submitting…":subArm?`Tap again to lock in ${k} rating${k===1?"":"s"}`:"Submit my ratings"}</button><span class="small">${k} of ${n} rated${subArm?" · you can't change them after this":""}</span>`;
+ if(submitted){el.innerHTML=`<div class="done"><b>Trade executed · Episode ${cur}</b>Your ratings are locked in. Watch the board move until the closing bell.</div>`;return}
+ if(!myId){el.innerHTML=`<button id="signin"${k?"":" disabled"}>Sign in to trade</button><span class="small">${k} of ${n} rated · sign in with Google so every fan gets one ballot</span>`;return}
+ el.innerHTML=`<button id="send"${subArm?' class="arm"':""}${!k||sending?" disabled":""}>${sending?"Executing trade…":subArm?`Confirm trade · ${k} rating${k===1?"":"s"}, final`:"Place my trades"}</button><span class="small">${k} of ${n} rated${subArm?" · all trades are final once confirmed":""}</span>`;
 }
 function renderOwn(){
  const o=$("own");if(!F||!isOwner||!cfgLoaded){o.hidden=true;return}
@@ -312,7 +312,7 @@ async function submit(){
   if(F&&F.id===fid){submitted=true;try{localStorage.removeItem(dkey())}catch(e){}
    const m=ballots.find(b=>b.id===myId);if(m){m.k=k;m.s=s;m.sub=true}else ballots.push({id:myId,k,s,sub:true});
    sending=false;subArm=false;renderBallot();renderBoard()}
- }catch(err){sending=false;subArm=false;renderSub();showMsg("Your ratings couldn't be submitted. Voting may have just moved to a new episode, or you already submitted. Reload and try again.")}
+ }catch(err){sending=false;subArm=false;renderSub();showMsg("Your trade didn't go through. Voting may have just moved to a new episode, or you already submitted. Reload and try again.")}
 }
 async function advance(){
  const fid=F.id,ep=cur,k=curK,season=F.season,{st,fans}=live(),avg={},n={};
