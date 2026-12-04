@@ -157,6 +157,17 @@ input[type=range]:disabled{opacity:.3}
 </div></section>
 </div>
 
+<div class="signin" id="signbox" hidden role="dialog" aria-modal="true" aria-labelledby="sbt">
+ <div class="sbox">
+  <button class="x" id="sbclose" type="button" aria-label="Close">×</button>
+  <h2 id="sbt">Sign in to trade</h2>
+  <p class="small" id="sbsub">One ballot per fan. Pick whichever way is easiest.</p>
+  <button id="gsign" class="big" type="button">Continue with Google</button>
+  <div class="or" id="sbor"><span>or</span></div>
+  <form id="eform" novalidate><label for="email" id="elab">Get a sign-in link by email</label><div class="erow"><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><button id="esend" type="submit">Send link</button></div></form>
+  <p class="sbmsg" id="sbmsg" aria-live="polite"></p>
+ </div>
+</div>
 <div class="dock" id="dock" hidden><span id="docktext"></span><button id="dockgo" type="button">Trade now ↓</button></div>
 <style>
 .cta{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
@@ -167,6 +178,21 @@ input[type=range]:disabled{opacity:.3}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));border-top:4px solid var(--yel);font-weight:800;font-size:15px}
 .dock button{flex:none;background:var(--yel);color:var(--ink);border:0;padding:10px 18px;min-height:44px;font-family:Anton,Impact,sans-serif;font-size:20px;text-transform:uppercase;box-shadow:4px 4px 0 var(--fc)}
 body.docked footer{padding-bottom:90px}
+.signin{position:fixed;inset:0;z-index:40;background:rgba(17,17,17,.55);display:grid;place-items:center;padding:16px}
+.signin[hidden]{display:none}
+.sbox{position:relative;width:min(440px,100%);background:#fff;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--fc);padding:24px 22px 20px;display:grid;gap:12px}
+.sbox h2{font-size:34px}
+.sbox .x{position:absolute;top:6px;right:8px;width:44px;height:44px;border:0;background:none;font-size:30px;line-height:1}
+.sbox .big{background:var(--yel);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);min-height:52px;font-family:Anton,Impact,sans-serif;font-size:22px;text-transform:uppercase}
+.sbox .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;font-weight:600}
+.sbox .or::before,.sbox .or::after{content:"";flex:1;border-top:2px solid var(--soft)}
+.sbox label{display:block;font-weight:800;margin-bottom:6px}
+.erow{display:flex;gap:8px}
+.erow input{flex:1;min-width:0;font:inherit;font-size:16px;min-height:48px;padding:8px 12px;border:3px solid var(--ink)}
+.erow button{background:var(--ink);color:var(--yel);border:0;padding:0 16px;min-height:48px;font-weight:800}
+.sbmsg{margin:0;font-weight:600;font-size:15px}
+.sbmsg.err{color:var(--dn)}
+[hidden]{display:none!important}
 footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;font-size:14px;font-weight:600;padding:18px max(5vw,16px)}
 #acct button{background:none;border:0;padding:4px;font-weight:800;text-decoration:underline;color:var(--ink);min-height:32px}
 #acct code{font-size:13px;word-break:break-all;background:#fff;padding:2px 6px}
@@ -178,7 +204,7 @@ footer{background:var(--yel);border-top:3px solid var(--ink);text-align:center;f
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,sendSignInLinkToEmail,isSignInWithEmailLink,signInWithEmailLink} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 {
 const FR=window.SS_FRANCHISES||[],CFG=window.SS_CONFIG||{};
 const MAXEP=60;
@@ -278,7 +304,7 @@ function renderSub(){
  const el=$("sub");if(!F||el.hidden)return;
  const k=Object.keys(myScores).length,n=F.cast.length;
  if(submitted){el.innerHTML=`<div class="done"><b>Trade executed · Episode ${cur}</b>Your ratings are locked in. Watch the board move until the closing bell.</div>`;return}
- if(!myId){el.innerHTML=`<button id="signin"${k?"":" disabled"}>Sign in to trade</button><span class="small">${k} of ${n} rated · sign in with Google so every fan gets one ballot</span>`;return}
+ if(!myId){el.innerHTML=`<button id="signin"${k?"":" disabled"}>Sign in to trade</button><span class="small">${k} of ${n} rated · sign in with Google or email so every fan gets one ballot</span>`;return}
  el.innerHTML=`<button id="send"${subArm?' class="arm"':""}${!k||sending?" disabled":""}>${sending?"Executing trade…":subArm?`Confirm trade · ${k} rating${k===1?"":"s"}, final`:"Place my trades"}</button><span class="small">${k} of ${n} rated${subArm?" · all trades are final once confirmed":""}</span>`;
 }
 function renderOwn(){
@@ -350,7 +376,47 @@ async function advance(){
  catch(e){showMsg("Couldn't lock the episode. Try again.")}
  busy=false;arm=false;renderOwn();
 }
-async function signIn(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e?.code!=="auth/popup-closed-by-user")showMsg("Sign-in didn't work. Allow pop-ups for this site and try again.")}}
+let finishing=false;
+function sbMsg(t,err){const m=$("sbmsg");m.textContent=t||"";m.classList.toggle("err",!!err)}
+function openSign(finish){
+ finishing=!!finish;
+ $("sbt").textContent=finishing?"Finish signing in":"Sign in to trade";
+ $("sbsub").textContent=finishing?"You opened the link on a different device or browser. Confirm your email to finish.":"One ballot per fan. Pick whichever way is easiest.";
+ $("gsign").hidden=finishing;$("sbor").hidden=finishing;
+ $("elab").textContent=finishing?"Your email":"Get a sign-in link by email";
+ $("esend").textContent=finishing?"Sign in":"Send link";
+ sbMsg("");$("signbox").hidden=false;setTimeout(()=>$(finishing?"email":"gsign").focus(),30);
+}
+function closeSign(){$("signbox").hidden=true}
+function signIn(){openSign(false)}
+async function googleIn(){
+ try{await signInWithPopup(auth,new GoogleAuthProvider());closeSign()}
+ catch(e){if(e?.code!=="auth/popup-closed-by-user")sbMsg("Google sign-in didn't work. Allow pop-ups for this site, or use the email link instead.",true)}
+}
+async function completeLink(email){
+ try{
+  await signInWithEmailLink(auth,email,location.href);
+  let r="";try{r=localStorage.getItem("hs-return")||"";localStorage.removeItem("hs-email");localStorage.removeItem("hs-return")}catch(e){}
+  history.replaceState(null,"",location.pathname+(/^#[a-z]+$/.test(r)?r:""));
+  closeSign();route();
+ }catch(e){
+  history.replaceState(null,"",location.pathname);
+  openSign(false);sbMsg(e?.code==="auth/invalid-email"?"That email doesn't match the one the link was sent to.":"That sign-in link has expired or was already used. Send yourself a new one.",true);
+ }
+}
+async function emailSubmit(ev){
+ ev.preventDefault();
+ const email=$("email").value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){sbMsg("Enter your full email address.",true);return}
+ if(finishing){completeLink(email);return}
+ $("esend").disabled=true;sbMsg("Sending…");
+ try{
+  await sendSignInLinkToEmail(auth,email,{url:location.origin+location.pathname,handleCodeInApp:true});
+  try{localStorage.setItem("hs-email",email);localStorage.setItem("hs-return",location.hash)}catch(e){}
+  sbMsg(`Link sent to ${email}. Open it on this device to sign in. It can take a minute, and check spam if you don't see it.`);
+ }catch(e){sbMsg("Couldn't send the link. Check the address and try again.",true)}
+ $("esend").disabled=false;
+}
 
 /* ---------- events ---------- */
 $("ballot").addEventListener("input",e=>{const t=e.target;if(!t.dataset.id)return;const v=+t.value;t.classList.remove("un");$("o-"+t.dataset.id).textContent=fmt(v,0);setScore(t.dataset.id,v)});
@@ -366,6 +432,12 @@ $("own").addEventListener("click",async e=>{
  if(e.target.id==="adv"&&!busy){if(!arm){arm=true;renderOwn();setTimeout(()=>{if(arm&&!busy){arm=false;renderOwn()}},5000)}else advance()}
 });
 $("go").addEventListener("click",goTrade);$("dockgo").addEventListener("click",goTrade);
+$("gsign").addEventListener("click",googleIn);
+$("eform").addEventListener("submit",emailSubmit);
+$("email").addEventListener("input",()=>sbMsg(""));
+$("sbclose").addEventListener("click",closeSign);
+$("signbox").addEventListener("click",e=>{if(e.target.id==="signbox")closeSign()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("signbox").hidden)closeSign()});
 $("acct").addEventListener("click",e=>{if(e.target.id==="signout")signOut(auth);if(e.target.id==="signin2")signIn()});
 
 /* ---------- routing ---------- */
@@ -410,6 +482,10 @@ onAuthStateChanged(auth,u=>{
  if(F){syncMine();renderBallot();renderOwn()}
 });
 route();
+if(isSignInWithEmailLink(auth,location.href)){
+ let saved=null;try{saved=localStorage.getItem("hs-email")}catch(e){}
+ if(saved)completeLink(saved);else openSign(true);
+}
 }
 </script>
 </body></html>
