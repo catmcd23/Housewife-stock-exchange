@@ -1,0 +1,38 @@
+name: Open new episodes automatically
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes
+  workflow_dispatch: {}        # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hwse-episodes
+  cancel-in-progress: false
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase admin library
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      - name: Check TV schedule and open episodes
+        run: node scripts/advance.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Save market status
+        run: |
+          if [ -n "$(git status --porcelain status.json)" ]; then
+            git config user.name "hwse-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add status.json
+            git commit -m "Market update"
+            git push
+          fi

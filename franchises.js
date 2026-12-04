@@ -1,4 +1,6 @@
 // Housewife Stock Exchange (HWSE): markets (franchises) and casts.
+// tvmaze: the show's id on tvmaze.com (used by the automatic episode schedule).
+// season: when a new season starts, change this number (and the cast); the schedule then opens Episode 1 by itself.
 // ipo: "YYYY-MM-DD" marks a market that has not premiered yet (shown as an upcoming IPO).
 // Each wife's stock symbol is her short-id in capitals, e.g. "sai" trades as $SAI.
 // To change a cast, edit the list here (on GitHub: open this file, click the pencil, edit, Commit changes).
@@ -6,7 +8,7 @@
 // Keep each short-id lowercase with no spaces, and never reuse one for a different person mid-season.
 window.SS_FRANCHISES = [
   {
-    id: "rhony", short: "RHONY", city: "New York City", exch: "New York Exchange",
+    id: "rhony", tvmaze: 750, short: "RHONY", city: "New York City", exch: "New York Exchange",
     season: 16, airs: "Tuesdays", color: "#e3262e",
     cast: [
       ["sai", "Sai De Silva"], ["erin", "Erin Lichy"], ["jessel", "Jessel Taank"],
@@ -15,7 +17,7 @@ window.SS_FRANCHISES = [
     ]
   },
   {
-    id: "rhonj", short: "RHONJ", city: "New Jersey", exch: "New Jersey Exchange",
+    id: "rhonj", tvmaze: 521, short: "RHONJ", city: "New Jersey", exch: "New Jersey Exchange",
     season: 15, airs: "Tuesdays", color: "#00a19a", ipo: "2027-01-19",
     cast: [
       ["teresa", "Teresa Giudice"], ["melissa", "Melissa Gorga"], ["dolores", "Dolores Catania"],
@@ -24,7 +26,7 @@ window.SS_FRANCHISES = [
     ]
   },
   {
-    id: "rhoslc", short: "RHOSLC", city: "Salt Lake City", exch: "Salt Lake Exchange",
+    id: "rhoslc", tvmaze: 49980, short: "RHOSLC", city: "Salt Lake City", exch: "Salt Lake Exchange",
     season: 7, airs: "Wednesdays", color: "#ff2e88",
     cast: [
       ["lisa", "Lisa Barlow"], ["mary", "Mary Cosby"], ["heather", "Heather Gay"],
@@ -33,7 +35,7 @@ window.SS_FRANCHISES = [
     ]
   },
   {
-    id: "rhop", short: "RHOP", city: "Potomac", exch: "Potomac Exchange",
+    id: "rhop", tvmaze: 10040, short: "RHOP", city: "Potomac", exch: "Potomac Exchange",
     season: 11, airs: "Sundays", color: "#6c2bd9",
     cast: [
       ["karen", "Karen Huger"], ["gizelle", "Gizelle Bryant"], ["ashley", "Ashley Darby"],

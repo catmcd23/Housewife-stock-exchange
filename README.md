@@ -14,13 +14,14 @@ Every wife is a stock. Fans rate each wife from −5 (sell) to +5 (buy) after ev
 | `franchises.js` | The exchanges and their casts (edit this when a cast changes) |
 | `firestore.rules` | Security rules, pasted into Firebase → Firestore → Rules |
 
-## Each week, per exchange
+## Episodes open automatically
 
-1. Open that exchange's page while signed in.
-2. The first time each season, enter the latest aired episode and tap **Open voting**.
-3. After every new episode, tap **New episode aired: lock Episode X, open Episode X+1**, then tap again. That freezes last week's closing prices (they drive RISING / FALLING) and opens the new episode.
+`.github/workflows/episodes.yml` runs every 30 minutes. It checks TVmaze for episodes of each exchange's current season (set in `franchises.js`). When a new episode has finished airing, it freezes the open episode's closing prices and opens the new one. `status.json` records the last change.
 
-Only your account sees these buttons, and the rules only accept these changes from your account.
+- Needs the `FIREBASE_SERVICE_ACCOUNT` secret (Firebase → Project settings → Service accounts → Generate new private key; paste the file's contents into GitHub → Settings → Secrets and variables → Actions).
+- To run it right away: GitHub → **Actions** → **Open new episodes automatically** → **Run workflow**.
+- New season: change `season` (and the cast) in `franchises.js`. Episode 1 opens by itself after it airs.
+- The admin buttons on each exchange page are a manual backup if TVmaze is ever late.
 
 ## Changing a cast or adding an exchange
 
@@ -29,4 +30,4 @@ Only your account sees these buttons, and the rules only accept these changes fr
 
 ## Testing with friends, then resetting
 
-Test votes are real votes. To wipe them: Firebase → Firestore → **Data** → open the `f` collection → click an exchange (e.g. `rhony`) → delete its `ballots` (and `results`, if you locked an episode). Leave the exchange document itself alone.
+Test votes are real votes. To wipe them: Firebase → Firestore → **Data** → open the `f` collection → click an exchange (e.g. `rhony`) → delete its `ballots` (and `results`, if you locked an episode). Leave the exchange document itself alone. Ballots and results are keyed by season and episode, e.g. `16012` = Season 16, Episode 12.

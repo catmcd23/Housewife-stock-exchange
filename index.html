@@ -190,21 +190,21 @@ const ADMINS=(CFG.adminUids||[]).filter(Boolean);
 
 let F=null,myId=null,isOwner=false;
 const cfg={},allRes={};
-let ballots=[],cur=null,cfgLoaded=false,myScores={},submitted=false,subArm=false,sending=false,arm=false,busy=false,unsub=null;
+let ballots=[],cur=null,curK=null,cfgLoaded=false,myScores={},submitted=false,subArm=false,sending=false,arm=false,busy=false,unsub=null;
 
 /* ---------- shared stats ---------- */
 function live(){
- const act=ballots.filter(b=>b.ep===cur&&b.sub),st={};
+ const act=ballots.filter(b=>b.k===curK&&b.sub),st={};
  for(const [id] of F.cast){const s=act.map(b=>b.s[id]).filter(v=>v!=null);st[id]={n:s.length,avg:s.length?s.reduce((a,b)=>a+b,0)/s.length:null}}
  return {st,fans:act.filter(b=>Object.keys(b.s).length).length};
 }
-function frozen(fid,cast,e){
- const r=allRes[fid]?.[e],st={};
+function frozen(fid,cast,k){
+ const r=allRes[fid]?.[k],st={};
  for(const [id] of cast){const a=r?.avg?.[id],n=r?.n?.[id];const ok=typeof a==="number"&&a>=-5&&a<=5;st[id]={avg:ok?a:null,n:ok&&Number.isInteger(n)&&n>0?n:0}}
  return {st,fans:Number.isInteger(r?.fans)?r.fans:0};
 }
 function lastTop(f){
- const c=cfg[f.id]?.ep,eps=Object.keys(allRes[f.id]||{}).map(Number).filter(e=>Number.isInteger(e)&&(!c||e<c));
+ const ck=cfg[f.id]?.k,lo=f.season*1000,eps=Object.keys(allRes[f.id]||{}).map(Number).filter(k=>Number.isInteger(k)&&k>lo&&k<lo+1000&&(!ck||k<ck));
  if(!eps.length)return null;const e=Math.max(...eps),{st}=frozen(f.id,f.cast,e);
  let best=null;for(const [id,name] of f.cast)if(st[id].avg!=null&&(!best||st[id].avg>best.avg))best={name,id,avg:st[id].avg};
  return best&&{...best,ep:e};
@@ -229,7 +229,7 @@ function renderHome(){
 function renderBoard(){
  if(!F)return;
  const {st:S,fans:f}=cur?live():{st:Object.fromEntries(F.cast.map(([id])=>[id,{n:0,avg:null}])),fans:0};
- const P=cur&&cur>1?frozen(F.id,F.cast,cur-1).st:null;
+ const P=cur&&cur>1?frozen(F.id,F.cast,curK-1).st:null;
  const rows=F.cast.map(([id,name,fr],i)=>({id,name,fr,i,...S[id]})).sort((a,b)=>(b.avg??-99)-(a.avg??-99)||a.i-b.i);
  let r=0,prev=null;
  $("lb").innerHTML=rows.map((o,k)=>{
@@ -267,9 +267,9 @@ function renderOwn(){
  const o=$("own");if(!F||!isOwner||!cfgLoaded){o.hidden=true;return}
  o.hidden=false;
  o.innerHTML=cur==null
-  ?`<label for="curin">Admin · Which ${esc(F.short)} episode aired most recently?</label><div class="orow"><input id="curin" type="number" min="1" max="${MAXEP}" inputmode="numeric" value="1"><button id="open1">Open voting</button></div><span class="small">Only you see this. You set it once per season; after that you just advance each week.</span>`
+  ?`<label for="curin">Admin · Which ${esc(F.short)} episode aired most recently?</label><div class="orow"><input id="curin" type="number" min="1" max="${MAXEP}" inputmode="numeric" value="1"><button id="open1">Open voting</button></div><span class="small">Only you see this. Episodes open automatically after they air; use this only if the automatic schedule misses one.</span>`
   :cur>=MAXEP?`<span class="small">Episode ${cur} is the last one this board can hold.</span>`
-  :`<div class="orow"><button id="adv"${arm?' class="arm"':""}${busy?" disabled":""}>${busy?"Locking…":arm?`Tap again to lock Episode ${cur}`:`New episode aired: lock Episode ${cur}, open Episode ${cur+1}`}</button></div><span class="small">Only you see this. Locking freezes Episode ${cur}'s closing prices on the ${esc(F.short)} board so nobody can change them.</span>`;
+  :`<div class="orow"><button id="adv"${arm?' class="arm"':""}${busy?" disabled":""}>${busy?"Locking…":arm?`Tap again to lock Episode ${cur}`:`New episode aired: lock Episode ${cur}, open Episode ${cur+1}`}</button></div><span class="small">Only you see this. This happens automatically after each new episode airs; use it only if the schedule is late. It freezes Episode ${cur}'s closing prices.</span>`;
 }
 function renderFr(){
  if(!F)return;
@@ -289,27 +289,27 @@ function setTape(items){
 function showMsg(t){$("msg").hidden=false;$("msg").textContent=t}
 
 /* ---------- my ballot ---------- */
-const dkey=()=>`hs-draft-${F.id}-${cur}`;
+const dkey=()=>`hs-draft-${F.id}-${curK}`;
 function loadDraft(){try{return clean(JSON.parse(localStorage.getItem(dkey())||"{}"),F.cast)}catch(e){return {}}}
 function saveDraft(){try{localStorage.setItem(dkey(),JSON.stringify(myScores))}catch(e){}}
-function mineSubmitted(){const m=ballots.find(b=>b.id===myId);return !!(m&&m.ep===cur&&m.sub)}
-function syncMine(){if(!F)return;const m=ballots.find(b=>b.id===myId);if(m&&m.ep===cur&&m.sub){submitted=true;myScores={...m.s}}else{submitted=false;myScores=cur!=null?loadDraft():{}}subArm=false}
+function mineSubmitted(){const m=ballots.find(b=>b.id===myId);return !!(m&&m.k===curK&&m.sub)}
+function syncMine(){if(!F)return;const m=ballots.find(b=>b.id===myId);if(m&&m.k===curK&&m.sub){submitted=true;myScores={...m.s}}else{submitted=false;myScores=cur!=null?loadDraft():{}}subArm=false}
 function setScore(id,v){if(!F||cur==null||submitted)return;if(v!=null)myScores[id]=v;else delete myScores[id];subArm=false;saveDraft();renderSub()}
 async function submit(){
  if(!F||submitted||sending||!myId||!Object.keys(myScores).length)return;
- const fid=F.id,ep=cur,s={...myScores};sending=true;renderSub();
+ const fid=F.id,ep=cur,k=curK,s={...myScores};sending=true;renderSub();
  try{
-  await setDoc(doc(fs,"f",fid,"ballots",myId),{ep,s,submitted:true});
+  await setDoc(doc(fs,"f",fid,"ballots",myId),{ep,k,s,submitted:true});
   if(F&&F.id===fid){submitted=true;try{localStorage.removeItem(dkey())}catch(e){}
-   const m=ballots.find(b=>b.id===myId);if(m){m.ep=ep;m.s=s;m.sub=true}else ballots.push({id:myId,ep,s,sub:true});
+   const m=ballots.find(b=>b.id===myId);if(m){m.k=k;m.s=s;m.sub=true}else ballots.push({id:myId,k,s,sub:true});
    sending=false;subArm=false;renderBallot();renderBoard()}
  }catch(err){sending=false;subArm=false;renderSub();showMsg("Your ratings couldn't be submitted. Voting may have just moved to a new episode, or you already submitted. Reload and try again.")}
 }
 async function advance(){
- const fid=F.id,ep=cur,{st,fans}=live(),avg={},n={};
+ const fid=F.id,ep=cur,k=curK,season=F.season,{st,fans}=live(),avg={},n={};
  for(const [id] of F.cast)if(st[id].avg!=null){avg[id]=Math.round(st[id].avg*100)/100;n[id]=st[id].n}
  busy=true;renderOwn();
- try{await setDoc(doc(fs,"f",fid,"results",String(ep)),{avg,n,fans});await setDoc(doc(fs,"f",fid),{ep:ep+1})}
+ try{await setDoc(doc(fs,"f",fid,"results",String(k)),{avg,n,fans,season,ep});await setDoc(doc(fs,"f",fid),{season,ep:ep+1,k:k+1})}
  catch(e){showMsg("Couldn't lock the episode. Try again.")}
  busy=false;arm=false;renderOwn();
 }
@@ -325,7 +325,7 @@ $("sub").addEventListener("click",e=>{
 });
 $("own").addEventListener("click",async e=>{
  if(e.target.id==="open1"){const n=+$("curin").value;if(!Number.isInteger(n)||n<1||n>MAXEP){showMsg("Enter an episode number from 1 to "+MAXEP+".");return}
-  e.target.disabled=true;try{await setDoc(doc(fs,"f",F.id),{ep:n})}catch(err){e.target.disabled=false;showMsg("Couldn't open voting. Check that your user ID is in the Firebase rules, then try again.")}}
+  e.target.disabled=true;try{await setDoc(doc(fs,"f",F.id),{season:F.season,ep:n,k:F.season*1000+n})}catch(err){e.target.disabled=false;showMsg("Couldn't open voting. Check that your user ID is in the Firebase rules, then try again.")}}
  if(e.target.id==="adv"&&!busy){if(!arm){arm=true;renderOwn();setTimeout(()=>{if(arm&&!busy){arm=false;renderOwn()}},5000)}else advance()}
 });
 $("acct").addEventListener("click",e=>{if(e.target.id==="signout")signOut(auth);if(e.target.id==="signin2")signIn()});
@@ -338,12 +338,12 @@ function route(){
  document.title=F?`${F.exch} · HWSE`:"Housewife Stock Exchange";
  if(!F){renderHome();window.scrollTo(0,0);return}
  document.documentElement.style.setProperty("--fc",F.color);
- ballots=[];cur=cfg[F.id]?.ep??null;cfgLoaded=!!cfg[F.id];arm=false;busy=false;sending=false;syncMine();
+ ballots=[];cur=cfg[F.id]?.ep??null;curK=cfg[F.id]?.k??null;cfgLoaded=!!cfg[F.id];arm=false;busy=false;sending=false;syncMine();
  $("upd").textContent="";
  const fid=F.id;
  unsub=onSnapshot(collection(fs,"f",fid,"ballots"),s=>{
   if(!F||F.id!==fid)return;
-  ballots=s.docs.map(d=>{const v=dataOf(d)||{};return {id:String(d.id),ep:Number.isInteger(v.ep)?v.ep:null,s:clean(v.s,F.cast),sub:v.submitted===true}});
+  ballots=s.docs.map(d=>{const v=dataOf(d)||{};return {id:String(d.id),k:Number.isInteger(v.k)?v.k:Number.isInteger(v.ep)?F.season*1000+v.ep:null,s:clean(v.s,F.cast),sub:v.submitted===true}});
   if(!submitted&&mineSubmitted()){syncMine();renderBallot()}
   renderBoard();
   $("upd").textContent="Live · updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
@@ -355,12 +355,13 @@ addEventListener("hashchange",route);
 /* ---------- live data for every franchise ---------- */
 for(const f of FR){
  onSnapshot(doc(fs,"f",f.id),s=>{
-  const n=+dataOf(s)?.ep,ep=Number.isInteger(n)&&n>=1&&n<=MAXEP?n:null,changed=cfg[f.id]?.ep!==ep;
-  cfg[f.id]={ep};
-  if(F&&F.id===f.id){cur=ep;cfgLoaded=true;if(changed)syncMine();renderFr()}else if(!F)renderHome();
- },()=>{cfg[f.id]={ep:null};if(F&&F.id===f.id){cfgLoaded=true;renderFr()}else if(!F)renderHome()});
+  const v=dataOf(s)||{},season=Number.isInteger(v.season)?v.season:f.season,n=+v.ep;
+  const ep=season===f.season&&Number.isInteger(n)&&n>=1&&n<=MAXEP?n:null,k=ep?(Number.isInteger(v.k)?v.k:season*1000+ep):null,changed=cfg[f.id]?.k!==k;
+  cfg[f.id]={ep,k};
+  if(F&&F.id===f.id){cur=ep;curK=k;cfgLoaded=true;if(changed)syncMine();renderFr()}else if(!F)renderHome();
+ },()=>{cfg[f.id]={ep:null,k:null};if(F&&F.id===f.id){cfgLoaded=true;renderFr()}else if(!F)renderHome()});
  onSnapshot(collection(fs,"f",f.id,"results"),s=>{
-  const r={};for(const d of s.docs){const n=+d.id,v=dataOf(d);if(Number.isInteger(n)&&v)r[n]=v}allRes[f.id]=r;
+  const r={};for(const d of s.docs){const n=+d.id,v=dataOf(d);if(Number.isInteger(n)&&v)r[n<1000?f.season*1000+n:n]=v}allRes[f.id]=r;
   if(F&&F.id===f.id)renderBoard();else if(!F)renderHome();
  },()=>{});
 }
