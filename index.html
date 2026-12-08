@@ -141,6 +141,19 @@ input[type=range]:disabled{opacity:.3}
 .own button.arm{background:var(--fc);color:#fff;box-shadow:4px 4px 0 var(--yel)}
 .own button:disabled{opacity:.6}
 .own input{font:inherit;font-size:18px;width:5em;min-height:44px;padding:6px 10px;border:3px solid var(--yel);background:#fff;color:var(--ink)}
+.recap{background:var(--yel);border-bottom:3px solid var(--ink)}
+.recap[hidden]{display:none}
+.recap .kicker{color:var(--ink)}
+.recap h2{font-size:clamp(44px,8vw,86px);color:#fff;text-shadow:4px 4px 0 var(--ink);-webkit-text-stroke:2px var(--ink);margin:6px 0 12px}
+.recap .lede{font-weight:700;font-size:clamp(17px,2.2vw,21px);max-width:640px;margin:0}
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.rcard{background:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:14px 18px}
+.rcard.bull{background:var(--fc);color:#fff}
+.rcard .lab{font-weight:800;font-size:14px;letter-spacing:.03em}
+.rcard .big{font-family:Anton,Impact,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1;text-transform:uppercase;margin-top:4px}
+.rcard p{margin:6px 0 0;font-weight:600;font-size:15px}
+.recap .next{margin:20px 0 0;font-weight:800}
+@media(max-width:600px){.rcards{grid-template-columns:1fr}}
 </style>
 <header class="fcover band"><div class="wrap">
  <div class="kicker" id="fk">LIVE FAN POLL</div>
@@ -148,6 +161,7 @@ input[type=range]:disabled{opacity:.3}
  <p id="fp"></p>
  <div class="cta" id="cta" hidden><button id="go" type="button">Place your trades ↓</button><span id="ctanote"></span></div>
 </div></header>
+<section class="band recap" id="recap" hidden><div class="wrap" id="recapin"></div></section>
 <section class="band"><div class="wrap">
  <div class="bhead"><h2 id="bh">Rising &amp; falling</h2><span class="small" id="upd"></span></div>
  <ol class="lb" id="lb"></ol>
@@ -279,6 +293,29 @@ function renderHome(){
  if(!F){const items=FR.map(f=>{const c=cfg[f.id],t=lastTop(f),ipo=c?ipoOf(f,c.ep):null;return `<em>${esc(f.short)}: ${cfgOpen(c)?`Episode ${c.ep} trading open`:c?.ep?`Episode ${c.ep} closed · final prices`:ipo?`IPO ${esc(ipo.long)} · ${esc(ipo.left)}`:"market closed"}${t?` · top stock ${esc(sym(t.id))} ${esc(fmt(t.avg,1))}`:""}</em>`});setTape(items)}
 }
 
+/* ---------- market close summary (shown after voting closes, until the next episode opens) ---------- */
+function renderRecap(closed,rows,P){
+ const box=$("recap"),priced=rows.filter(o=>o.avg!=null);
+ if(!closed||!priced.length){box.hidden=true;$("recapin").innerHTML="";return}
+ const one=v=>fmt(v,1),dd=o=>{const pa=P?.[o.id]?.avg;return pa!=null?o.avg-pa:null};
+ const moves=priced.map(o=>({...o,d:dd(o)})).filter(o=>o.d!=null);
+ let head,lede,bull,bear;
+ if(moves.length){
+  const up=moves.reduce((a,b)=>b.d>a.d?b:a),dn=moves.reduce((a,b)=>b.d<a.d?b:a);
+  if(dn.d<=-0.5&&-dn.d>=up.d){head=`Traders dump ${sym(dn.id)}`;lede=`Fans hit the sell button on ${dn.name} after Episode ${cur}. ${sym(dn.id)} closes at ${one(dn.avg)}, down ${(-dn.d).toFixed(1)} from last week.`}
+  else if(up.d>=0.5){head=`${sym(up.id)} rallies`;lede=`Fans are buying ${up.name} after Episode ${cur}. ${sym(up.id)} closes at ${one(up.avg)}, up ${up.d.toFixed(1)} from last week.`}
+  else{head="A quiet day on the floor";lede=`Prices barely moved after Episode ${cur}. ${sym(priced[0].id)} holds the top spot at ${one(priced[0].avg)}.`}
+  if(up.d>=0.05)bull={lab:"▲ BULL RUN",big:`${sym(up.id)} climbs`,p:`Up ${up.d.toFixed(1)} this week. Closes at ${one(up.avg)}.`};
+  if(dn.d<=-0.05)bear={lab:"▼ BEAR MARKET",big:`${sym(dn.id)} slides`,p:`Down ${(-dn.d).toFixed(1)} this week. Closes at ${one(dn.avg)}.`};
+ }else{head=`${sym(priced[0].id)} closes on top`;lede=`${priced[0].name} finishes Episode ${cur} as the fans' top stock at ${one(priced[0].avg)}.`}
+ const lo=priced[priced.length-1];
+ bull=bull||{lab:"▲ TOP STOCK",big:`${sym(priced[0].id)} leads the board`,p:`Closes at ${one(priced[0].avg)}, the highest price on the ${F.exch}.`};
+ if(!bear&&priced.length>1)bear={lab:"▼ BOTTOM OF THE BOARD",big:`${sym(lo.id)} trails`,p:`Closes at ${one(lo.avg)}, the lowest price this week.`};
+ const card=(c,k)=>c?`<div class="rcard${k?" bull":""}"><div class="lab">${esc(c.lab)}</div><div class="big">${esc(c.big)}</div><p>${esc(c.p)}</p></div>`:"";
+ $("recapin").innerHTML=`<div class="kicker">${esc(F.short)} · SEASON ${esc(F.season)} · EPISODE ${cur} · MARKET CLOSE</div><h2>${esc(head)}</h2><p class="lede">${esc(lede)}</p><div class="rcards">${card(bull,1)}${card(bear,0)}</div><p class="next">The bell rings again when Episode ${cur+1} airs (${esc(F.airs)} on Bravo). Trading opens right after.</p>`;
+ box.hidden=false;
+}
+
 /* ---------- franchise page ---------- */
 function renderBoard(){
  if(!F)return;
@@ -294,6 +331,7 @@ function renderBoard(){
   return `<li><span class="rk">${o.avg!=null?r:"–"}</span><div><span class="nm">${esc(o.name)}</span><span class="sym">${esc(sym(o.id))}</span><div class="bar">${bar}</div><div class="meta">${o.n?"":ipoOf(F,cur)?"Lists on IPO day":"Not traded yet"}</div></div><span class="sc${o.avg!=null&&pa!=null&&o.avg-pa>0.05?" hot":""}">${o.avg!=null?fmt(o.avg,1):"—"}${dl}</span></li>`;
  }).join("");
  const top=rows.find(o=>o.avg!=null);
+ renderRecap(closed,rows,P);$("bh").textContent=ipoOf(F,cur)?"Pre-IPO listing":closed&&rows.some(o=>o.avg!=null)?"Closing prices":"Rising & falling";
  if(!cfgLoaded)setTape(["<em>Opening the market…</em>"]);
  else if(cur==null){const ipo=ipoOf(F,cur);setTape(ipo?[`<em>${esc(F.short)} IPO · ${esc(ipo.long)} · ${esc(ipo.left)}</em>`,`<em>Listing: ${F.cast.map(([id])=>esc(sym(id))).join(" ")}</em>`]:[`<em>${esc(F.short)} market closed · trading opens after the next episode (${esc(F.airs)} on Bravo)</em>`])}
  else{const items=rows.filter(o=>o.avg!=null).map(o=>{const pa=P?.[o.id]?.avg,d=pa!=null?o.avg-pa:null;return `<em>${esc(sym(o.id))} ${esc(fmt(o.avg,1))}${d!=null&&Math.abs(d)>=0.05?` <span class="${d>0?"u":"d"}">${d>0?"▲":"▼"}${esc(Math.abs(d).toFixed(1))}</span>`:""}</em>`});
@@ -335,7 +373,6 @@ function renderFr(){
  $("fh").textContent=F.exch;
  const ipo=ipoOf(F,cur);
  $("fp").textContent=ipo?`The ${F.exch} goes public on ${ipo.long}, when Season ${F.season} of The Real Housewives of ${F.city} premieres. Here's the listing; trading opens after the first episode.`:`Whose stock is rising after this week's Real Housewives of ${F.city}? Rate every Housewife and the board moves the second fans vote.`;
- $("bh").textContent=ipo?"Pre-IPO listing":"Rising & falling";
  renderBoard();renderBallot();renderOwn();
 }
 function setTape(items){
