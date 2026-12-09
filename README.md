@@ -20,7 +20,7 @@ Every Housewife is a stock. Fans rate each Housewife from −5 (sell) to +5 (buy
 
 - Needs the `FIREBASE_SERVICE_ACCOUNT` secret (Firebase → Project settings → Service accounts → Generate new private key; paste the file's contents into GitHub → Settings → Secrets and variables → Actions).
 - To run it right away: GitHub → **Actions** → **Open new episodes automatically** → **Run workflow**.
-- New season: change `season` (and the cast) in `franchises.js`. Episode 1 opens by itself after it airs.
+- New season: change `season` (and the cast) in `franchises.js`. Episode 1 opens by itself when it starts airing.
 - The admin buttons on each exchange page are a manual backup if TVmaze is ever late.
 
 ## Changing a cast or adding an exchange

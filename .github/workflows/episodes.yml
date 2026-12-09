@@ -3,6 +3,7 @@ name: Open new episodes automatically
 on:
   schedule:
     - cron: "*/30 * * * *"   # every 30 minutes
+    - cron: "1 0,1,2,3 * * *" # extra checks right at 7, 8, 9 and 10 PM Eastern, when episodes start
   workflow_dispatch: {}        # lets you run it by hand from the Actions tab
 
 permissions:

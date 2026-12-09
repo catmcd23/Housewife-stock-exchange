@@ -1,12 +1,12 @@
 // HWSE automatic episode schedule.
 // Runs on GitHub Actions every 30 minutes. For each exchange in franchises.js it asks TVmaze
-// for the current season's episodes. Voting opens when an episode finishes airing and closes
+// for the current season's episodes. Voting opens when an episode starts airing and closes
 // at 11:59 PM Eastern the night before the next one; closing prices are frozen into results/.
 import fs from "node:fs";
 import vm from "node:vm";
 import { advanceMarket } from "./market.mjs";
 
-const OPEN_DELAY_MIN = Number(process.env.OPEN_DELAY_MINUTES || 0); // extra wait after an episode ends
+const OPEN_DELAY_MIN = Number(process.env.OPEN_DELAY_MINUTES || 0); // extra wait after an episode starts
 
 function loadFranchises() {
   const ctx = { window: {} };

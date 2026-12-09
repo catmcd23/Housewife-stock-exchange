@@ -1,7 +1,7 @@
 // Shared logic for the automatic episode schedule.
 // db: Firestore (firebase-admin). f: one entry of franchises.js.
 // episodes: TVmaze episodes of f.season as [{number, airstamp, runtime}]. now: ms.
-// Voting window: opens when an episode finishes airing, closes 11:59 PM Eastern
+// Voting window: opens when an episode starts airing, closes 11:59 PM Eastern
 // the night before the next episode airs.
 
 const num = v => (Number.isInteger(v) && v >= -5 && v <= 5 ? v : null);
@@ -54,8 +54,8 @@ export async function freeze(db, f, k) {
 
 export async function advanceMarket(db, f, episodes, now = Date.now(), delayMin = 0) {
   const eps = episodes.filter(e => Number.isInteger(e.number) && e.airstamp);
-  const ended = e => Date.parse(e.airstamp) + ((e.runtime || 60) + delayMin) * 60000 <= now;
-  const aired = eps.filter(ended).map(e => e.number);
+  const started = e => Date.parse(e.airstamp) + delayMin * 60000 <= now;
+  const aired = eps.filter(started).map(e => e.number);
   const latest = aired.length ? Math.max(...aired) : null;
   const closesFor = ep => { const nx = eps.find(e => e.number === ep + 1); return nx ? closeBefore(Date.parse(nx.airstamp)) : null; };
 
@@ -67,7 +67,7 @@ export async function advanceMarket(db, f, episodes, now = Date.now(), delayMin 
   const openK = openEp ? (Number.isInteger(v.k) ? v.k : openSeason * 1000 + openEp) : null;
   const sameSeason = openSeason === f.season;
 
-  // A newer episode has finished airing: close the old one (if still open) and open the new one.
+  // A newer episode has started airing: close the old one (if still open) and open the new one.
   if (latest && !(sameSeason && openEp && latest <= openEp)) {
     let froze = false;
     if (openK) froze = await freeze(db, f, openK);

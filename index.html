@@ -312,7 +312,7 @@ function renderRecap(closed,rows,P){
  bull=bull||{lab:"▲ TOP STOCK",big:`${sym(priced[0].id)} leads the board`,p:`Closes at ${one(priced[0].avg)}, the highest price on the ${F.exch}.`};
  if(!bear&&priced.length>1)bear={lab:"▼ BOTTOM OF THE BOARD",big:`${sym(lo.id)} trails`,p:`Closes at ${one(lo.avg)}, the lowest price this week.`};
  const card=(c,k)=>c?`<div class="rcard${k?" bull":""}"><div class="lab">${esc(c.lab)}</div><div class="big">${esc(c.big)}</div><p>${esc(c.p)}</p></div>`:"";
- $("recapin").innerHTML=`<div class="kicker">${esc(F.short)} · SEASON ${esc(F.season)} · EPISODE ${cur} · MARKET CLOSE</div><h2>${esc(head)}</h2><p class="lede">${esc(lede)}</p><div class="rcards">${card(bull,1)}${card(bear,0)}</div><p class="next">The bell rings again when Episode ${cur+1} airs (${esc(F.airs)} on Bravo). Trading opens right after.</p>`;
+ $("recapin").innerHTML=`<div class="kicker">${esc(F.short)} · SEASON ${esc(F.season)} · EPISODE ${cur} · MARKET CLOSE</div><h2>${esc(head)}</h2><p class="lede">${esc(lede)}</p><div class="rcards">${card(bull,1)}${card(bear,0)}</div><p class="next">The bell rings again when Episode ${cur+1} airs (${esc(F.airs)} on Bravo). Trading opens as soon as it starts.</p>`;
  box.hidden=false;
 }
 
@@ -347,7 +347,7 @@ function renderBallot(){
  $("tip").hidden=!(open&&curCloses);if(open&&curCloses)$("tip").textContent=`Tip: voting for Episode ${cur} closes ${etTime(curCloses)}, the night before the next episode. Place your trades before the closing bell!`;
  $("bnote").hidden=!open;$("ballot").hidden=!open;$("sub").hidden=!open;
  const cl=$("closed");cl.hidden=open;
- if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens right after it airs (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens after the first episode airs · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";renderCta();return}
+ if(!open){const ipo=ipoOf(F,cur);cl.innerHTML=!cfgLoaded?"<b>Loading…</b>":cur!=null?`<b>Trading closed for Episode ${cur}</b><span class="small">Voting closed${curCloses?" "+esc(etTime(curCloses)):""}. These are Episode ${cur}'s final prices. Episode ${cur+1} opens when it starts airing (${esc(F.airs)} on Bravo).</span>`:ipo?`<b>IPO: ${esc(ipo.long)}</b><span class="small">The ${esc(F.exch)} goes public when Season ${esc(F.season)} premieres. Trading opens when the first episode starts airing · ${esc(ipo.left)}.</span>`:`<b>Market closed.</b><span class="small">Trading opens after the next episode. New episodes ${esc(F.airs)} on Bravo.</span>`;$("ballot").innerHTML="";renderCta();return}
  $("ballot").innerHTML=F.cast.map(([id,name,fr])=>{const v=myScores[id],u=v==null;return `<div class="card"><div class="row"><label for="r-${esc(id)}" class="nm">${esc(name)}</label><output id="o-${esc(id)}">${u?"—":fmt(v,0)}</output></div><input type="range" id="r-${esc(id)}" data-id="${esc(id)}" min="-5" max="5" step="1" value="${u?0:v}"${u?' class="un"':""} aria-label="Score for ${esc(name)}"${on?"":" disabled"}><button class="clr" data-c="${esc(id)}"${on?"":" disabled"}>Clear</button><div class="scale" aria-hidden="true"><span>−5 sell</span><span>0 hold</span><span>+5 buy</span></div></div>`}).join("");
  renderSub();renderCta();
 }
@@ -362,9 +362,9 @@ function renderOwn(){
  const o=$("own");if(!F||!isOwner||!cfgLoaded){o.hidden=true;return}
  o.hidden=false;
  o.innerHTML=cur==null
-  ?`<label for="curin">Admin · Which ${esc(F.short)} episode aired most recently?</label><div class="orow"><input id="curin" type="number" min="1" max="${MAXEP}" inputmode="numeric" value="1"><button id="open1">Open voting</button></div><span class="small">Only you see this. Episodes open automatically after they air; use this only if the automatic schedule misses one.</span>`
+  ?`<label for="curin">Admin · Which ${esc(F.short)} episode aired most recently?</label><div class="orow"><input id="curin" type="number" min="1" max="${MAXEP}" inputmode="numeric" value="1"><button id="open1">Open voting</button></div><span class="small">Only you see this. Episodes open automatically when they start airing; use this only if the automatic schedule misses one.</span>`
   :cur>=MAXEP?`<span class="small">Episode ${cur} is the last one this board can hold.</span>`
-  :`<div class="orow"><button id="adv"${arm?' class="arm"':""}${busy?" disabled":""}>${busy?"Locking…":arm?`Tap again to lock Episode ${cur}`:`New episode aired: lock Episode ${cur}, open Episode ${cur+1}`}</button></div><span class="small">Only you see this. This happens automatically after each new episode airs; use it only if the schedule is late. It freezes Episode ${cur}'s closing prices.</span>`;
+  :`<div class="orow"><button id="adv"${arm?' class="arm"':""}${busy?" disabled":""}>${busy?"Locking…":arm?`Tap again to lock Episode ${cur}`:`New episode aired: lock Episode ${cur}, open Episode ${cur+1}`}</button></div><span class="small">Only you see this. This happens automatically when each new episode starts airing; use it only if the schedule is late. It freezes Episode ${cur}'s closing prices.</span>`;
 }
 function renderFr(){
  if(!F)return;
@@ -372,7 +372,7 @@ function renderFr(){
  $("fk").textContent=`HWSE · ${F.short} · SEASON ${F.season} · ${cur?"EPISODE "+cur:ipoOf(F,cur)?"IPO "+ipoOf(F,cur).short.toUpperCase():"MARKET CLOSED"}`;
  $("fh").textContent=F.exch;
  const ipo=ipoOf(F,cur);
- $("fp").textContent=ipo?`The ${F.exch} goes public on ${ipo.long}, when Season ${F.season} of The Real Housewives of ${F.city} premieres. Here's the listing; trading opens after the first episode.`:`Whose stock is rising after this week's Real Housewives of ${F.city}? Rate every Housewife and the board moves the second fans vote.`;
+ $("fp").textContent=ipo?`The ${F.exch} goes public on ${ipo.long}, when Season ${F.season} of The Real Housewives of ${F.city} premieres. Here's the listing; trading opens when the first episode starts airing.`:`Whose stock is rising after this week's Real Housewives of ${F.city}? Rate every Housewife and the board moves the second fans vote.`;
  renderBoard();renderBallot();renderOwn();
 }
 function setTape(items){
